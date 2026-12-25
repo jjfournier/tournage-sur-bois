@@ -56,8 +56,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:100vh}
 </div>
 <div id="panel">
 <style>
-#shapes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
-#shapes button{padding:6px 2px;font-size:14px;line-height:1.2}#shapes svg{display:block;width:44px;height:36px;margin:0 auto 4px;fill:currentColor}
+#shapes,#vars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+#shapes button,#vars button{padding:6px 2px;font-size:14px;line-height:1.2}#shapes svg,#vars svg{display:block;width:44px;height:36px;margin:0 auto 4px;fill:currentColor}
 #pcs fieldset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end;border:1px solid var(--line);border-radius:6px;padding:6px 12px 12px;margin:0 0 14px}#pcs legend{font-weight:600;padding:0 6px}#pcs input{width:100%}
 #woods button,.pen{display:flex;align-items:center;gap:8px;text-align:left}
 .sw{flex:none;width:20px;height:20px;border-radius:4px;border:1px solid #0004}
@@ -73,7 +73,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:100vh}
 textarea{width:100%;padding:10px;min-height:70px;font-size:16px}
 </style>
 <section><h2>La pièce</h2>
-<div id="shapes" role="group" aria-label="Forme"></div>
+<div id="shapes" class="shp" role="group" aria-label="Forme"></div>
+<div id="varb" hidden><div class="lab" id="varl" style="margin-bottom:6px"></div><div id="vars" class="shp" role="group" aria-labelledby="varl"></div></div>
 <div id="dims">
 <div id="dD"><label for="D">Diamètre, mm</label><input id="D" type="number" min="30" max="600" inputmode="decimal"></div>
 <div id="dH"><label for="H">Hauteur, mm</label><input id="H" type="number" min="8" max="500" inputmode="decimal"></div>
@@ -138,6 +139,25 @@ disque:{n:'Disque',D:200,H:18,T:6,t:'solid',k:2,p:[[.94,0,1],[1,.5],[.96,.98,1],
 poivrier:{n:'Poivrier',t:'stack',T:27,N:48,B:3,foot:0,ring:0,cap:14,pc:{tete:{dt:34,db:56,h:52,q:[[1.04,.22],[1.12,.6],[1.12,.86]]},corps:{dt:54,db:62,h:150,q:[[.97,.12],[.76,.45],[.82,.8]]}}},
 stylo1:{n:'Stylo 1 bois',t:'stack',pen:1,T:9,N:24,B:1.5,foot:24,ring:0,cap:32,pc:{bois:{dt:13.5,db:12,h:58,q:[[1.07,.5]]}}},
 stylo2:{n:'Stylo 2 bois',t:'stack',pen:1,T:7,N:24,B:1.5,foot:15,ring:5,cap:13,pc:{haut:{dt:11.6,db:12.2,h:52,q:[[1.04,.5]]},bas:{dt:12.2,db:11.6,h:52,q:[[1.05,.5]]}}}};
+/* Variantes : [clé, base, étiquette, réglages propres] */
+SH.bol.v='Classique';SH.vase.v='Classique';SH.poivrier.v='Classique';SH.poivrier.mill=1;
+for(const[k,g,v,o]of[
+['bolrond','bol','Rond',{H:92,p:[[.3,0,1],[.33,.05,1],[.7,.2],[.93,.52],[1,1]]}],
+['boldroit','bol','Droit',{D:170,H:72,p:[[.84,0,1],[.96,.12],[1,.36],[1,1]]}],
+['bolconique','bol','Conique',{H:85,p:[[.36,0,1],[1,1,1]]}],
+['bolferme','bol','Refermé',{D:170,H:95,p:[[.36,0,1],[.36,.05,1],[.8,.26],[1,.6],[.84,1]]}],
+['boldoucine','bol','En doucine',{D:200,H:85,p:[[.32,0,1],[.32,.06,1],[.6,.22],[.72,.5],[.83,.8],[1,1]]}],
+['vasebouteille','vase','Bouteille',{D:115,H:210,st:95,p:[[.7,0,1],[.95,.12],[1,.3],[.74,.53],[.34,.7],[.27,.88],[.36,1]]}],
+['vaseglobe','vase','Globe',{D:150,H:165,st:42,p:[[.42,0,1],[.86,.2],[1,.46],[.78,.73],[.42,.87],[.46,1]]}],
+['vasetulipe','vase','Tulipe',{D:130,H:180,st:6,p:[[.5,0,1],[.72,.14],[.79,.38],[.7,.64],[.78,.85],[1,1]]}],
+['vasedroit','vase','Droit',{D:95,H:190,st:6,p:[[1,0,1],[1,.5],[1,1]]}],
+['vaseconique','vase','Conique',{D:120,H:190,st:6,p:[[.55,0,1],[1,1,1]]}],
+['vaseconcave','vase','Concave',{D:120,H:190,st:6,p:[[1,0,1],[.74,.28],[.62,.55],[.72,.82],[.92,1]]}],
+['poivrierdroit','poivrier','Droit',{pc:{tete:{dt:56,db:56,h:46,q:[[1,.5]]},corps:{dt:56,db:56,h:150,q:[[1,.5]]}}}],
+['poivrierconique','poivrier','Conique',{pc:{tete:{dt:40,db:46,h:46,q:[[1,.5]]},corps:{dt:46,db:66,h:150,q:[[1,.5]]}}}],
+['poivrierconvexe','poivrier','Convexe',{pc:{tete:{dt:34,db:48,h:48,q:[[1.07,.3],[1.12,.65]]},corps:{dt:48,db:50,h:150,q:[[1.18,.25],[1.27,.5],[1.18,.77]]}}}],
+['poivrierconcave','poivrier','Concave',{pc:{tete:{dt:52,db:54,h:46,q:[[.9,.3],[.87,.6]]},corps:{dt:54,db:66,h:150,q:[[.84,.25],[.74,.5],[.83,.77]]}}}]])SH[k]={...SH[g],...o,g,v,n:SH[g].n+' '+v.toLowerCase()};
+const fam=k=>SH[k].g||k;
 const stk=()=>SH[S.shape].t=='stack',pen=()=>!!SH[S.shape].pen;
 const FN={lid:'Couvercle',side:'Flanc',ext:'Extérieur',int:'Intérieur',top:'Dessus',tete:'Tête',corps:'Corps',bois:'Bois',haut:'Partie haute',bas:'Partie basse'};
 const WD={erable:['Érable','#e8d3a9','Grain fin et clair : le meilleur contraste.'],tilleul:['Tilleul','#e4cfa8','Clair et tendre : l’encre peut s’étaler, testez sur une chute.'],frene:['Frêne','#dcc295','Veines marquées, pores ouverts : bavures possibles.'],hetre:['Hêtre','#d5ad80','Grain régulier, ton rosé.'],poirier:['Poirier','#c79474','Grain très fin, ton chaud.'],merisier:['Merisier','#b87b4d','Fonce avec le temps : gardez des contours très sombres.'],chene:['Chêne','#bd9562','Gros pores : la ligne de couleur sera moins nette.'],noyer:['Noyer','#6d4a32','Trop foncé pour la plupart des feutres : peu de contraste.']};
@@ -172,7 +192,8 @@ vase:{ext:mk(true,30,99,'dents','losanges','ptlos','meandre'),int:mk(false,3,5,'
 boule:{ext:mk(true,26,99,'dents','losanges')},poivrier:{tete:rp(mk(true,4,99,'dents','ptlos','anneau')),corps:rp(mk(true,4,99,'dents','losanges','marches'))},
 stylo1:{bois:rp(mk(true,2,99,'dents','losanges','ptlos'))},stylo2:{haut:rp(mk(true,2,99,'dents','losanges','marches')),bas:rp(mk(true,2,99,'dents','losanges','marches'))},
 disque:{top:mk(true,4,15,'montagnes','etoiles'),side:mk(false,2,2,'points')}}[s]);
-const fresh=s=>({v:1,shape:s,D:SH[s].D||0,H:SH[s].H||0,T:SH[s].T,pts:null,pc:SH[s].pc?JSON.parse(JSON.stringify(SH[s].pc)):null,wood:'erable',N:SH[s].N||72,B:SH[s].B||4.7,col:[175,188,180],faces:defFaces(s),face:Object.keys(defFaces(s))[0]});
+const startAt=(f,st)=>{if(st!=null)f.ext.start=st;return f};
+const fresh=s=>({v:1,shape:s,D:SH[s].D||0,H:SH[s].H||0,T:SH[s].T,pts:null,pc:SH[s].pc?JSON.parse(JSON.stringify(SH[s].pc)):null,wood:'erable',N:SH[s].N||72,B:SH[s].B||4.7,col:[175,188,180],faces:startAt(defFaces(fam(s)),SH[s].st),face:Object.keys(defFaces(fam(s)))[0]});
 let S=fresh('boite'),undo=[],view='3d',mdl;
 const PL=[['dt',6,200],['db',6,200],['h',10,500]];
 function valid(o){if(!o||!SH[o.shape]||!WD[o.wood]||!Array.isArray(o.col))return null;const s=fresh(o.shape);
@@ -204,9 +225,9 @@ function inner(outer,T){const up=along(outer),fl=Math.max(T,3),o=[];const n=Math
  hit=o[o.length-1];let a=[...o];const m=8;for(let i=1;i<=m;i++)a.push([hit[0]*(1-i/m),i==m?fl:fl+(hit[1]-fl)*Math.pow(1-i/m,3)]);
  for(let k=0;k<6;k++)a=a.map((p,i)=>i<2||i>a.length-2?p:[(a[i-1][0]+2*p[0]+a[i+1][0])/4,(a[i-1][1]+2*p[1]+a[i+1][1])/4]);
  return clean(a)}
-function pcPts(k,y0){const a=S.pc[k];return[[a.db/2,y0,1],...a.q.map(([m,t])=>[(a.db+(a.dt-a.db)*t)/2*m,y0+a.h*t]),[a.dt/2,y0+a.h,1]]}
+function pcPts(a,y0){return[[a.db/2,y0,1],...a.q.map(([m,t])=>[(a.db+(a.dt-a.db)*t)/2*m,y0+a.h*t]),[a.dt/2,y0+a.h,1]]}
 function buildStack(){const d=SH[S.shape],F={},parts=[],metal=[],ks=Object.keys(S.pc),segs={};let y=d.foot,mx=0;
- [...ks].reverse().forEach((k,i)=>{const o=curve(pcPts(k,y)),a=S.pc[k],top=y+a.h,mr=Math.min(...o.map(p=>p[0])),b=Math.max(.5,Math.min(S.T/2,mr-.3));segs[k]=[y,top];mx=Math.max(mx,...o.map(p=>p[0]));
+ [...ks].reverse().forEach((k,i)=>{const o=curve(pcPts(S.pc[k],y)),a=S.pc[k],top=y+a.h,mr=Math.min(...o.map(p=>p[0])),b=Math.max(.5,Math.min(S.T/2,mr-.3));segs[k]=[y,top];mx=Math.max(mx,...o.map(p=>p[0]));
   const c=Math.min(3.5,b),inn=k=='tete'?[[c,top],[c,top-Math.min(12,a.h/3)],[b,top-Math.min(12,a.h/3)],[b,y]]:[[b,top],[b,y]];parts.push({outer:o,inner:inn,hole:true,wall:mr-S.T/2,plain:[[[b,y],o[0]],[o[o.length-1],inn[0]],inn],lid:k=='tete'});
   F[k]={p:along([...o].reverse()),sg:-1,part:i,up:k=='tete'?1:0,brk:1};y=top;
   if(i<ks.length-1&&d.ring){const n=S.pc[ks[ks.length-2-i]],q=Math.max(a.dt,n.db)/2+.6;metal.push({part:0,p:[[a.dt/2,y],[q,y+.8],[q,y+d.ring-.8],[n.db/2,y+d.ring]]});y+=d.ring}});
@@ -255,7 +276,7 @@ function init3(){try{ren=new THREE.WebGLRenderer({antialias:true,alpha:true,pres
  const ro=new ResizeObserver(()=>{const b=$('box');if(!b.clientWidth||!b.clientHeight)return;ren.setSize(b.clientWidth,b.clientHeight);cam.aspect=b.clientWidth/b.clientHeight;cam.updateProjectionMatrix();if(!ctl.moved)look();dirty=true});ro.observe($('box'));ctl.addEventListener('start',()=>ctl.moved=true);
  (function loop(){requestAnimationFrame(loop);if(view!='3d')return;ctl.autoRotate=spin&&!pen();if(spin&&pen())for(const g of grp.children)g.rotation.y+=.012;ctl.update();if(dirty||spin){dirty=false;ren.render(sc,cam)}})()}
 let ang=[.5,.62];
-const lift=()=>!open?0:SH[S.shape].t=='box'?S.H*.55:S.shape=='poivrier'?S.H*.3:0;
+const lift=()=>!open?0:SH[S.shape].t=='box'?S.H*.55:SH[S.shape].mill?S.H*.3:0;
 function look(a){if(!ren)return;if(a)ang=a;if(pen()){const f=Math.tan(cam.fov*Math.PI/360),d=S.H*.56/(f*cam.aspect)+S.D;ctl.target.set(0,S.D/2,0);cam.position.set(d*Math.sin(ang[0]*.5)*Math.cos(ang[1]),S.D/2+d*Math.sin(ang[1]),d*Math.cos(ang[0]*.5)*Math.cos(ang[1]));cam.near=S.D/20;cam.far=d*20;ctl.minDistance=S.D*2;ctl.maxDistance=d*3;cam.updateProjectionMatrix();ctl.update();dirty=true;return}
  const h=S.H+lift(),rad=Math.hypot(S.D/2,h/2),f=Math.tan(cam.fov*Math.PI/360),d=rad*1.12/Math.sin(Math.atan(f*Math.min(1,cam.aspect)));
  ctl.target.set(0,h/2,0);cam.position.set(d*Math.sin(ang[0])*Math.cos(ang[1]),h/2+d*Math.sin(ang[1]),d*Math.cos(ang[0])*Math.cos(ang[1]));cam.near=d/50;cam.far=d*20;ctl.minDistance=rad*.8;ctl.maxDistance=d*3;cam.updateProjectionMatrix();ctl.update();dirty=true}
@@ -290,7 +311,7 @@ function draw3(){if(!ren)return;grp.traverse(o=>{if(o.isMesh){o.geometry.dispose
 
 /* 2D : demi-coupe à gauche, vue extérieure à droite, vue de dessus */
 let V2=null,drag=null;
-function profile(){if(!stk())return(S.pts||SH[S.shape].p).map(p=>[p[0]*S.D/2,p[1]*S.H]);return Object.keys(S.pc).flatMap(k=>pcPts(k,mdl.segs[k][0]))}
+function profile(){if(!stk())return(S.pts||SH[S.shape].p).map(p=>[p[0]*S.D/2,p[1]*S.H]);return Object.keys(S.pc).flatMap(k=>pcPts(S.pc[k],mdl.segs[k][0]))}
 function draw2(){const R=drag!=null&&V2?V2.R:S.D/2,H=S.H,I=inks(),m=Math.max(16,S.D*.13),fs=Math.max(4,S.D*.034),Y=y=>H-y+m,X=x=>x+R+m,F=mdl.F,W=2*R+2*m,sw=W/620,ht=W/55;
  const d=pts=>pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(2)+' '+Y(p[1]).toFixed(2)).join('');const mir=a=>a.map(p=>[-p[0],p[1]]);let s='';
  const ups=Object.keys(F).filter(k=>F[k].up&&F[k].on),h1=H+2*m+fs*1.5,h2=ups.length?2*R+m+fs*2:0;
@@ -341,12 +362,17 @@ const btns=(id,list,cur,html,fn)=>{$(id).innerHTML=list.map(k=>`<button data-k="
 function push(){const j=JSON.stringify(S);if(undo[undo.length-1]!=j){undo.push(j);if(undo.length>60)undo.shift()}}
 const set=fn=>{push();fn();render()};
 function sil(k){if(SH[k].pc){const d=SH[k],q=d.pc,ks=Object.keys(q).reverse(),H=d.foot+d.cap+d.ring+ks.reduce((a,x)=>a+q[x].h,0),z=(d.pen?46:34)/H,w=z*(d.pen?1.7:1);let y=d.foot,o='';const sh=(a,b,ra,rb,c)=>`<path d="M${22-ra*w} ${36-a*z}L${22-rb*w} ${36-b*z}H${22+rb*w}L${22+ra*w} ${36-a*z}Z"${c?' opacity=".5"':''}/>`;
-  if(d.pen)o+=sh(0,y-1.5,.8,q[ks[0]].db/2,1);for(const x of ks){const a=q[x];o+=sh(y,y+a.h-2,a.db/2,a.dt/2*(x=='tete'?1.2:1));y+=a.h+d.ring}o+=sh(y-d.ring,y-d.ring+d.cap-1,d.pen?q[ks[ks.length-1]].dt/2:4,d.pen?4:6,1);
+  if(d.pen)o+=sh(0,y-1.5,.8,q[ks[0]].db/2,1);for(const x of ks){const a=q[x];const c=curve(pcPts(a,y)).map(([u,v])=>[u*w,36-Math.min(v,y+a.h-(d.pen?2:4))*z]);o+=`<path d="M${c.map(p=>(22-p[0]).toFixed(1)+' '+p[1].toFixed(1)).join('L')}L${[...c].reverse().map(p=>(22+p[0]).toFixed(1)+' '+p[1].toFixed(1)).join('L')}Z"/>`;y+=a.h+d.ring}o+=sh(y-d.ring,y-d.ring+d.cap-1,d.pen?q[ks[ks.length-1]].dt/2:4,d.pen?4:6,1);
   return`<svg viewBox="0 0 44 36" aria-hidden="true"><g${d.pen?' transform="rotate(50 22 18) translate(0 5)"':''}>${o}</g></svg>`}
  const d=SH[k],p=curve(d.p.map(q=>[q[0]*22*Math.min(1,d.D/d.H/1.2),34-q[1]*Math.min(32,44*d.H/d.D),q[2]]));const R=22;return`<svg viewBox="0 0 44 36" aria-hidden="true"><path d="M${R} 34${p.map(q=>'L'+(R+q[0]).toFixed(1)+' '+q[1].toFixed(1)).join('')}${[...p].reverse().map(q=>'L'+(R-q[0]).toFixed(1)+' '+q[1].toFixed(1)).join('')}Z"/></svg>`}
 function thumb(k){const[,p,n,f]=MO[k],I=inks(),C=24;let s='';const h=Math.min(10,52/n);for(let r=0;r<n;r++)for(let c=0;c<C;c++)s+=`<rect x="${c*h}" y="${r*h}" width="${h}" height="${h}" fill="${I[f(r,c%p)]}" stroke="${burn()}" stroke-width=".4"/>`;return`<svg viewBox="0 0 ${C*h} ${n*h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${s}</svg>`}
 function ui(){const f=S.faces[S.face],m=mdl.F[S.face];
- btns('shapes',Object.keys(SH),S.shape,k=>sil(k)+SH[k].n,k=>set(()=>{const n=fresh(k);const same=(SH[k].N||72)==(SH[S.shape].N||72);for(const a of same?['wood','N','B','col']:['wood','col'])n[a]=S[a];S=n;if(ctl)ctl.moved=false}));
+ const pick=k=>set(()=>{const n=fresh(k),o=SH[S.shape],q=fam(k)==fam(S.shape),same=(SH[k].N||72)==(o.N||72);for(const a of same?['wood','N','B','col']:['wood','col'])n[a]=S[a];
+  if(q&&k!=S.shape){n.faces=JSON.parse(JSON.stringify(S.faces));if(SH[k].st!=null||o.st!=null)n.faces.ext.start=SH[k].st??30;n.face=S.face;if(S.T!=o.T)n.T=S.T;if(!n.pc){if(S.D!=o.D)n.D=S.D;if(S.H!=o.H)n.H=S.H}else for(const x in n.pc)if(S.pc[x].h!=o.pc[x].h)n.pc[x].h=S.pc[x].h}
+  S=n;if(ctl)ctl.moved=false});
+ const F0=fam(S.shape),vs=Object.keys(SH).filter(k=>fam(k)==F0);
+ btns('shapes',Object.keys(SH).filter(k=>!SH[k].g),F0,k=>sil(k)+(SH[k].g?SH[k].v:SH[k].n),pick);
+ $('varb').hidden=vs.length<2;$('varl').textContent='Forme du '+SH[F0].n.toLowerCase();btns('vars',vs.length>1?vs:[],S.shape,k=>sil(k)+SH[k].v,pick);
  btns('woods',Object.keys(WD),S.wood,k=>`<span class="sw" style="background:${WD[k][1]}"></span>${WD[k][0]}`,k=>set(()=>S.wood=k));$('woodnote').textContent=WD[S.wood][2];
  for(const k of['D','H','T','B'])if(document.activeElement!=$(k))$(k).value=S[k];$('dD').hidden=$('dH').hidden=stk();$('Tl').textContent=stk()?'Perçage, Ø mm':'Paroi, mm';$('pcs').hidden=!stk();
  if(stk()){const ks=Object.keys(S.pc);if($('pcs').dataset.s!=S.shape){$('pcs').dataset.s=S.shape;$('pcs').innerHTML=ks.map(k=>`<fieldset><legend>${FN[k]}</legend>${[['dt','Ø en haut, mm'],['db','Ø en bas, mm'],['h','Hauteur, mm']].map(([x,n])=>`<div><label for="p-${k}-${x}">${n}</label><input id="p-${k}-${x}" data-p="${k}" data-x="${x}" type="number" step="0.5" inputmode="decimal"></div>`).join('')}</fieldset>`).join('')}
@@ -368,7 +394,7 @@ function info(){const f=mdl.F[S.face],s=S.faces[S.face],w=f.w.map(r=>2*Math.PI*r
   if(s.m.length&&need(s)>f.n)a.push(`Il manque ${need(s)-f.n} perles pour tous les motifs.`);const t=w.findIndex(x=>x<1.5);if(t>=0)a.push(`Dès la ligne ${t+1}, les cases font moins de 1,5 mm : difficile avec une pointe de 0,8 mm.`)}
  $('warn').textContent=a.join(' ')}
 let raf=0;
-function render(){mdl=build();if(!mdl.F[S.face])S.face=Object.keys(mdl.F)[0];ui();info();$('cam').querySelector('[data-c=o]').hidden=SH[S.shape].t!='box'&&S.shape!='poivrier';cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(view=='3d')draw3();else if(view=='2d')draw2();else drawG()});try{localStorage.setItem('bi-now',JSON.stringify(S))}catch(e){}}
+function render(){mdl=build();if(!mdl.F[S.face])S.face=Object.keys(mdl.F)[0];ui();info();$('cam').querySelector('[data-c=o]').hidden=SH[S.shape].t!='box'&&!SH[S.shape].mill;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(view=='3d')draw3();else if(view=='2d')draw2();else drawG()});try{localStorage.setItem('bi-now',JSON.stringify(S))}catch(e){}}
 function show(v){view=v;$('v3').hidden=v!='3d';$('v2').hidden=v!='2d';$('vg').hidden=v!='grille';for(const b of $('tabs').querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v==v);render()}
 $('tabs').innerHTML='<button data-v="3d">3D</button><button data-v="2d">2D</button><button data-v="grille">Grille</button><button id="un" aria-label="Annuler la dernière modification">↶</button>';
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='un'){if(undo.length){S=JSON.parse(undo.pop());render()}}else show(b.dataset.v)};
