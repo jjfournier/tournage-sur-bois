@@ -66,6 +66,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:100vh}
 .gap{margin-top:16px}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ink)}.chk input{width:22px;height:22px;accent-color:var(--stage)}
 #bands{list-style:none;margin:0;padding:0}#bands li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:6px 0}#bands span{flex:1}#bands button{width:44px;padding:0}
+#mine{list-style:none;margin:0 0 8px;padding:0}#mine li{display:flex;gap:6px;margin-bottom:8px}#mine button:first-child{flex:1;padding:8px;text-align:left;font-size:14px}#mine svg{display:block;width:100%;height:44px;margin-bottom:4px}
 #lib{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#lib button{padding:8px;text-align:left;font-size:14px}#lib svg{display:block;width:100%;height:52px;margin-bottom:4px}
 #acc button{display:flex;justify-content:space-between;align-items:center;gap:6px}
 #acc i{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #0004;margin-left:3px}
@@ -102,6 +103,8 @@ textarea{width:100%;padding:10px;min-height:70px;font-size:16px}
 <label class="chk" for="rep"><input type="checkbox" id="rep"> Répéter jusqu’au bout de la zone</label>
 <div class="lab gap" style="margin-bottom:6px">Touchez un motif pour l’ajouter</div>
 <div id="lib"></div>
+<h3 style="font-size:17px;margin:20px 0 8px">Mes motifs</h3><ul id="mine"></ul>
+<button id="new" style="width:100%">Dessiner un motif</button>
 </section>
 <section><h2>Les couleurs</h2>
 <div id="acc" class="two" role="group" aria-label="Accords"></div>
@@ -111,13 +114,31 @@ textarea{width:100%;padding:10px;min-height:70px;font-size:16px}
 <section><h2>Mes projets</h2>
 <div class="row"><input id="pname" type="text" aria-label="Nom du projet" placeholder="Nom du projet" style="flex:1"><button id="save">Enregistrer</button></div>
 <ul id="saved"></ul>
-<p class="note">Les projets restent dans ce navigateur. Pour passer du téléphone à l’ordinateur, copiez le code et collez-le sur l’autre appareil.</p>
+<p class="note">Les projets et vos motifs restent dans ce navigateur. Le code d’un projet contient aussi ses motifs dessinés. Pour passer du téléphone à l’ordinateur, copiez le code et collez-le sur l’autre appareil.</p>
 <label for="code" class="gap">Code du projet</label><textarea id="code" spellcheck="false"></textarea>
 <div class="row" style="margin-top:8px"><button id="copy">Copier mon projet</button><button id="load">Charger ce code</button></div>
 <p class="note" id="msg" role="status"></p>
 </section>
 </div>
 </main>
+<style>
+#ed{border:0;padding:0;margin:auto;width:min(980px,100vw);max-width:none;height:min(820px,100dvh);max-height:none;background:var(--bg);color:var(--ink);border-radius:10px}#ed::backdrop{background:#0009}
+#ed form{height:100%;display:flex;flex-direction:column}#ed .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px}#ed .bar h2{margin:0;flex:1}
+#ew{flex:1;min-height:120px;overflow:auto;background:var(--field);border-block:1px solid var(--line)}#ec{display:block;margin:0 auto}#ep{display:block;width:100%;height:76px}
+#pal button{width:44px;padding:0;border-width:2px;font-weight:600}#pal button[aria-pressed=true]{outline:3px solid var(--hot);outline-offset:1px}
+#ed input[type=text]{flex:1;min-width:140px}#ed select{padding:0 8px}#ed label{display:flex;align-items:center;gap:6px}
+@media(max-width:860px){#ed{border-radius:0;width:100vw;height:100dvh}#ed .bar{padding:6px 10px;gap:6px}#ed .bar.t{flex-wrap:nowrap;overflow-x:auto}#ed .bar.t>*{flex:none}#ep{height:56px}}
+</style>
+<dialog id="ed" aria-labelledby="edt"><form method="dialog">
+<div class="bar"><h2 id="edt">Dessiner un motif</h2><button type="button" id="eun" aria-label="Annuler le dernier trait">↶</button><button value="x">Fermer</button></div>
+<div class="bar t"><label for="ew1">Parties <select id="ew1"></select></label><label for="eh1">Lignes <select id="eh1"></select></label><label for="efrom">Partir de <select id="efrom"></select></label></div>
+<div class="bar t"><div id="pal" class="row" role="group" aria-label="Couleur à poser" style="flex-wrap:nowrap"></div><button type="button" data-t="rem" aria-pressed="false">Remplir</button><button type="button" data-t="main" aria-pressed="false">Déplacer la vue</button></div>
+<div id="ew"><canvas id="ec" tabindex="0" role="img" aria-label="Grille à colorier. Flèches pour se déplacer, espace pour colorier."></canvas></div>
+<div class="bar t"><button type="button" data-t="sh" aria-pressed="false">Miroir gauche-droite</button><button type="button" data-t="sv" aria-pressed="false">Miroir haut-bas</button><button type="button" data-a="l" aria-label="Décaler à gauche">←</button><button type="button" data-a="r" aria-label="Décaler à droite">→</button><button type="button" data-a="u" aria-label="Décaler vers le haut">↑</button><button type="button" data-a="d" aria-label="Décaler vers le bas">↓</button><button type="button" data-a="0">Tout effacer</button></div>
+<svg id="ep" role="img" aria-label="Aperçu répété"></svg>
+<div class="bar"><input type="text" id="en" maxlength="30" aria-label="Nom du motif" placeholder="Nom du motif"><button type="button" id="es" style="background:var(--stage);color:var(--on)">Enregistrer et poser</button></div>
+<p class="note" id="em" style="margin:0;padding:0 14px 10px"></p>
+</form></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
@@ -163,7 +184,7 @@ const FN={lid:'Couvercle',side:'Flanc',ext:'Extérieur',int:'Intérieur',top:'De
 const WD={erable:['Érable','#e8d3a9','Grain fin et clair : le meilleur contraste.'],tilleul:['Tilleul','#e4cfa8','Clair et tendre : l’encre peut s’étaler, testez sur une chute.'],frene:['Frêne','#dcc295','Veines marquées, pores ouverts : bavures possibles.'],hetre:['Hêtre','#d5ad80','Grain régulier, ton rosé.'],poirier:['Poirier','#c79474','Grain très fin, ton chaud.'],merisier:['Merisier','#b87b4d','Fonce avec le temps : gardez des contours très sombres.'],chene:['Chêne','#bd9562','Gros pores : la ligne de couleur sera moins nette.'],noyer:['Noyer','#6d4a32','Trop foncé pour la plupart des feutres : peu de contraste.']};
 const PEN={101:['White (pinceau simple)','#f6f4ee'],104:['Light yellow glaze','#f7e36a'],107:['Cadmium yellow','#fbd000'],109:['Dark chrome yellow','#f0a51e'],113:['Orange glaze','#ee7623'],118:['Scarlet red','#dc2f2c'],131:['Coral','#ea7f6c'],132:['Beige red','#e8a78c'],219:['Deep scarlet red','#b8232f'],125:['Middle purple pink','#cf3f86'],136:['Purple violet','#5a3a86'],120:['Ultramarine','#2c479c'],110:['Phthalo blue','#1268a8'],146:['Skyblue','#7cb4dc'],148:['Ice blue','#a9d3e4'],154:['Light cobalt turquoise','#2fa9ae'],161:['Phthalo green','#00795f'],264:['Dark phthalo green','#0c5650'],112:['Leaf green','#55a046'],170:['May green','#a3bd3c'],167:['Permanent green olive','#4f7038'],174:['Chrome green opaque','#4a6148'],268:['Green gold','#8a8431'],189:['Cinnamon','#b9835f'],188:['Sanguine','#a9482f'],192:['India red','#9a3b34'],180:['Raw umber','#8a6b45'],175:['Dark sepia','#3b2a22'],232:['Cold grey III','#9aa0a5'],272:['Warm grey III','#a39b92'],199:['Black','#1a1a1a']};
 delete PEN[101];
-const AC=[['Terre',175,188,180],['Soleil',175,188,109],['Braise',175,192,109],['Argile',175,192,189],['Désert',175,189,154],['Turquoise',199,188,154],['Contraste',199,192,109],['Paille',175,180,189]];
+const AC=[['Terre',175,188,180,189,109],['Soleil',175,188,109,180,154],['Braise',175,192,109,188,189],['Argile',175,192,189,180,109],['Désert',175,189,154,188,109],['Turquoise',199,188,154,109,180],['Contraste',199,192,109,154,180],['Paille',175,180,189,188,109],['Fiesta',136,125,109,170,154],['Nuit',199,219,120,154,104]];
 const abs=Math.abs,g=a=>(r,c)=>+a[r][c];
 /* Motifs : nom, période, lignes, rôle(ligne, colonne) : 0 bois, 1 contour, 2 remplissage, 3 accent */
 const MO={
@@ -181,8 +202,23 @@ meandre:['Méandre',8,5,g(['11111100','10000100','10110100','10010100','11110111
 creneaux:['Créneaux',6,4,g(['111100','100133','122100','122111'])],
 fleches:['Flèches',6,5,(r,c)=>{const s=(c+abs(r-2))%6;return s<2?1:s==2?2:s==4&&r==2?3:0}],
 damier:['Damier tressé',8,4,g(['11002200','11002200','00330011','00330011'])],
+medaillon:['Médaillons multicolores',12,8,(r,c)=>{const m=abs(c-5.5)+abs(r-3.5);return m<=2?3:m<=3?1:m<=4?5:m<=7?2:4}],
+bandelos:['Losanges sur bande foncée',12,9,(r,c)=>{const m=abs(c-6)+abs(r-4);return m<=3?2:m==4?0:1}],
+grandmed:['Grand médaillon à degrés',24,17,(r,c)=>{const x=Math.floor(abs(c-12)/2),y=Math.floor((abs(r-8)+1)/2),m=x+y;return m==0?1:m==1?3:m==2?0:m==3?2:m==4?5:m==5?1:0}],
+treillis:['Treillis de losanges',12,12,(r,c)=>{const u=(c+r)%12,v=(c-r+12)%12,a=Math.min(u,12-u),b=Math.min(v,12-v),m=Math.max(6-a,6-b);return a==0||b==0?2:m==2?1:m==0?3:0}],
+vaguessup:['Vagues superposées',24,14,(r,c)=>{const k=(r-Math.floor(abs(c-12)/2)+14)%7;return k<2?1:k==3||k==4?2:0}],
+vaguestis:['Vagues tissées',24,16,(r,c)=>{const k=(r-Math.floor(abs(c-12)/2)+16)%8,t=(r+c)%2;return k<3?(k==1||t?1:0):k>3&&k<7?(k==5||t?2:0):0}],
+damlos:['Damier et losange',24,13,(r,c)=>{const m=abs(c-12)+abs(r-6);return m<=1?3:m<=3?1:m<=5?0:m==6?1:(r+c)%2?1:0}],
+foudre:['Escaliers en éclair',12,12,(r,c)=>{const s=(c+[0,2,4,6,4,2][Math.floor(r/2)])%12;return s<4?1:s==4||s==11?0:s<10?2:0}],
+torsade:['Torsade fine',6,12,(r,c)=>(c+2*r)%6<3?Math.floor(r/4)%2?2:1:0],
+triemb:['Triangles emboîtés',12,8,(r,c)=>{const d=Math.floor(r*.75+.5-abs(c-5.5));return d<0?0:[1,2,0,3,1][Math.min(d,4)]}],
+spicar:['Spirales carrées',8,7,g(['22222222','20000002','20222202','20200202','20220202','20000202','22222202'])],
+arches:['Arches emboîtées',24,9,(r,c)=>{const n=Math.max(abs(c-12),8-r);return[3,3,1,1,3,1,0,0,1,2,1,0,1][n]}],
 anneau:['Anneau foncé',1,1,()=>1],anneau2:['Anneau de couleur',1,1,()=>2],points:['Pointillé',2,1,(r,c)=>c?0:1]};
 
+/* Motifs dessinés : la clé dépend du contenu, donc un motif modifié devient un nouveau motif */
+const DV=[1,2,3,4,6,8,9,12,16,18,24,36,48,72];
+function custom(o){if(!o||!DV.includes(+o.w)||!(o.h>=1&&o.h<=40)||typeof o.d!='string'||o.d.length!=o.w*o.h||!/^[0-5]+$/.test(o.d))return null;const w=+o.w,h=Math.round(+o.h);if(w*h!=o.d.length)return null;const n=String(o.n||'').replace(/[<>&"'`]/g,'').trim().slice(0,30)||'Mon motif';let k=5381;for(const c of n+'|'+w+'|'+o.d)k=(k*33^c.charCodeAt(0))>>>0;const id='u'+k.toString(36);MO[id]=[n,w,h,(r,c)=>+o.d[r*w+c],{n,w,h,d:o.d}];return id}
 const mk=(on,start,n,...m)=>({on,start,n,off:0,gap:1,rep:false,m:m.map(x=>({m:x,inv:false}))});
 const rp=f=>(f.rep=true,f);
 const defFaces=s=>({
@@ -193,12 +229,12 @@ boule:{ext:mk(true,26,99,'dents','losanges')},poivrier:{tete:rp(mk(true,4,99,'de
 stylo1:{bois:rp(mk(true,2,99,'dents','losanges','ptlos'))},stylo2:{haut:rp(mk(true,2,99,'dents','losanges','marches')),bas:rp(mk(true,2,99,'dents','losanges','marches'))},
 disque:{top:mk(true,4,15,'montagnes','etoiles'),side:mk(false,2,2,'points')}}[s]);
 const startAt=(f,st)=>{if(st!=null)f.ext.start=st;return f};
-const fresh=s=>({v:1,shape:s,D:SH[s].D||0,H:SH[s].H||0,T:SH[s].T,pts:null,pc:SH[s].pc?JSON.parse(JSON.stringify(SH[s].pc)):null,wood:'erable',N:SH[s].N||72,B:SH[s].B||4.7,col:[175,188,180],faces:startAt(defFaces(fam(s)),SH[s].st),face:Object.keys(defFaces(fam(s)))[0]});
+const fresh=s=>({v:1,shape:s,D:SH[s].D||0,H:SH[s].H||0,T:SH[s].T,pts:null,pc:SH[s].pc?JSON.parse(JSON.stringify(SH[s].pc)):null,wood:'erable',N:SH[s].N||72,B:SH[s].B||4.7,col:[175,188,180,189,109],faces:startAt(defFaces(fam(s)),SH[s].st),face:Object.keys(defFaces(fam(s)))[0]});
 let S=fresh('boite'),undo=[],view='3d',mdl;
 const PL=[['dt',6,200],['db',6,200],['h',10,500]];
-function valid(o){if(!o||!SH[o.shape]||!WD[o.wood]||!Array.isArray(o.col))return null;const s=fresh(o.shape);
+function valid(o){if(o&&Array.isArray(o.cust))o.cust.slice(0,40).forEach(custom);if(!o||!SH[o.shape]||!WD[o.wood]||!Array.isArray(o.col))return null;const s=fresh(o.shape);
  for(const k of['D','H','T','N','B'])if(+o[k]>0)s[k]=+o[k];s.T=clamp(s.T,2,60);if(s.pc)for(const k in s.pc){const a=s.pc[k],b=o.pc&&o.pc[k];if(!b)continue;for(const[x,l,h]of PL)if(+b[x]>0)a[x]=clamp(+b[x],l,h);if(Array.isArray(b.q)&&b.q.length==a.q.length&&b.q.every(p=>isFinite(p[0])&&isFinite(p[1])))a.q=b.q.map(p=>[clamp(+p[0],.2,3),clamp(+p[1],0,1)])}else{s.D=clamp(s.D,30,600);s.H=clamp(s.H,8,500)}s.N=clamp(Math.round(s.N),6,240);s.B=clamp(s.B,1,12);s.wood=o.wood;
- s.col=[0,1,2].map(i=>PEN[o.col[i]]?+o.col[i]:s.col[i]);
+ s.col=[0,1,2,3,4].map(i=>PEN[o.col[i]]?+o.col[i]:s.col[i]);
  if(!s.pc&&Array.isArray(o.pts)&&o.pts.length==SH[o.shape].p.length&&o.pts.every(p=>isFinite(p[0])&&isFinite(p[1])))s.pts=o.pts.map((p,i)=>[clamp(+p[0],0,1),clamp(+p[1],0,1),SH[o.shape].p[i][2]]);
  for(const k in s.faces){const f=o.faces&&o.faces[k];if(f)s.faces[k]={on:!!f.on,start:+f.start||0,n:+f.n||1,off:clamp(+f.off||0,0,40),gap:clamp(+f.gap||0,0,20),rep:!!f.rep,m:(Array.isArray(f.m)?f.m:[]).filter(b=>b&&Object.hasOwn(MO,b.m)).map(b=>({m:b.m,inv:!!b.inv}))}}
  if(s.faces[o.face])s.face=o.face;return s}
@@ -321,7 +357,7 @@ function draw2(){const R=drag!=null&&V2?V2.R:S.D/2,H=S.H,I=inks(),m=Math.max(16,
   const r=p.hole?[...o,[0,o[o.length-1][1]],[0,o[0][1]]]:p.lid?[...o,[0,o[0][1]]]:[[0,0],...o,[0,o[o.length-1][1]]];s+=`<path d="${d(r)}Z" fill="${I[0]}" stroke="#fff" stroke-width="${sw*1.5}"/>`}
  for(const q of mdl.metal)if(!q.shaft){const a=[[0,q.p[0][1]],...q.p,[0,q.p[q.p.length-1][1]]];s+=`<path d="${d(mir(a))}Z${d(a)}Z" fill="#c4cacd" stroke="#fff" stroke-width="${sw}"/>`}
  for(const k in F){const f=F[k];if(!f.on)continue;const e=f.s0+f.n*S.B;s+=`<path d="${d(mir(f.p.cut(f.s0,e)))}" fill="none" stroke="#f0a51e" stroke-width="${sw*6}" stroke-linecap="round"/>`;
-  if(k=='int')continue;const q=['','','',''],w=2*Math.PI/S.N;for(let i=0;i<f.n;i++){const a=f.p.at(f.s0+i*S.B),b=f.p.at(f.s0+(i+1)*S.B);
+  if(k=='int')continue;const q=['','','','','',''],w=2*Math.PI/S.N;for(let i=0;i<f.n;i++){const a=f.p.at(f.s0+i*S.B),b=f.p.at(f.s0+(i+1)*S.B);
    for(let j=0;j*w<Math.PI/2-.001;j++){const t=Math.sin(j*w),u=Math.sin(Math.min(Math.PI/2,(j+1)*w));q[role(f,i,j)]+=d([[a.r*t,a.y],[a.r*u,a.y],[b.r*u,b.y],[b.r*t,b.y]])+'Z'}}
   q.forEach((p,i)=>s+=p&&`<path d="${p}" fill="${I[i]}" stroke="${burn()}" stroke-width="${sw}"/>`)}
  s+=`<path d="M${X(0)} ${m*.4}V${H+m*1.4}" stroke="#fff" stroke-width="${sw}" stroke-dasharray="${sw*14} ${sw*5} ${sw*3} ${sw*5}"/>`;
@@ -330,7 +366,7 @@ function draw2(){const R=drag!=null&&V2?V2.R:S.D/2,H=S.H,I=inks(),m=Math.max(16,
  const xd=X(R)+m*.35;for(const[a,b]of mdl.segs?Object.values(mdl.segs):[[0,H]])s+=`<path d="M${xd} ${Y(a)}V${Y(b)}m${-fs/2} 0h${fs}M${xd-fs/2} ${Y(a)}h${fs}" fill="none" stroke="#fff" stroke-width="${sw}"/><text transform="translate(${xd+fs*1.1} ${Y((a+b)/2)}) rotate(-90)" text-anchor="middle" font-size="${fs}" fill="#fff">${fr(b-a)} mm</text>`;
  profile().forEach((p,i)=>s+=`<circle class="pt" data-i="${i}" tabindex="0" role="button" aria-label="Point ${i+1} du profil, flèches pour déplacer" cx="${X(-p[0])}" cy="${Y(p[1])}" r="${W*(pen()?.036:.019)}" fill="#f0a51e" stroke="#1d1503" stroke-width="${sw*2}"/>`);
  if(ups.length){const cy=h1+R+fs*1.6;s+=`<text x="${X(0)}" y="${h1+fs*.4}" text-anchor="middle" font-size="${fs}" fill="#fff">Vue de dessus</text><circle cx="${X(0)}" cy="${cy}" r="${R}" fill="${I[0]}" stroke="#fff" stroke-width="${sw*1.5}"/>`;
-  for(const k of ups){const f=F[k],q=['','','',''],w=2*Math.PI/S.N,P=(r,t)=>(X(0)+r*Math.sin(t)).toFixed(2)+' '+(cy+r*Math.cos(t)).toFixed(2);
+  for(const k of ups){const f=F[k],q=['','','','','',''],w=2*Math.PI/S.N,P=(r,t)=>(X(0)+r*Math.sin(t)).toFixed(2)+' '+(cy+r*Math.cos(t)).toFixed(2);
    for(let i=0;i<f.n;i++){const A=f.p.at(f.s0+i*S.B),B=f.p.at(f.s0+(i+1)*S.B);if(f.brk&&A.ty<0&&B.r<=A.r)break;for(let j=0;j<S.N;j++)q[role(f,i,j)]+=`M${P(A.r,j*w)}L${P(A.r,(j+1)*w)}L${P(B.r,(j+1)*w)}L${P(B.r,j*w)}Z`}
    q.forEach((p,i)=>s+=p&&`<path d="${p}" fill="${I[i]}" stroke="${burn()}" stroke-width="${sw}"/>`)}}
  const sel=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.i:null;$('v2').innerHTML=s+'</svg>';V2={X,Y,R,H,m};if(sel!=null){const e=$('v2').querySelector(`[data-i="${sel}"]`);if(e)e.focus()}}
@@ -344,15 +380,15 @@ for(const t of['pointerup','pointercancel'])$('v2').addEventListener(t,()=>{if(d
 $('v2').addEventListener('keydown',e=>{const c=e.target.closest('.pt'),k={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!c||!k)return;e.preventDefault();const i=+c.dataset.i,p=profile()[i];push();movePt(i,p[0]+k[0]*S.D/200,p[1]+k[1]*S.H/100);render()});
 
 /* Grille à plat */
-const cols=()=>S.N%24==0?24:S.N;
+const cols=()=>{const g=(a,b)=>b?g(b,a%b):a;let l=24;for(const w of mdl.F[S.face].rows)if(w)l=l*w[0][1]/g(l,w[0][1]);return S.N%l==0?l:S.N};
 function grid(ink){const f=mdl.F[S.face],I=inks(),C=cols(),c=20,l=34,r=150,W=l+C*c+r,H=f.n*c+34;let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Barlow,Arial,sans-serif" font-size="13" fill="${ink}" role="img" aria-label="Grille de coloriage">`;
  for(let j=0;j<C;j++)if(j%6==5||j==0)s+=`<text x="${l+j*c+c/2}" y="16" text-anchor="middle">${j+1}</text>`;s+=`<text x="${l+C*c+10}" y="16">Ø et largeur des cases</text>`;
  for(let i=0;i<f.n;i++){const y=24+i*c;s+=`<text x="${l-8}" y="${y+14}" text-anchor="end">${i+1}</text>`;for(let j=0;j<C;j++)s+=`<rect x="${l+j*c}" y="${y}" width="${c}" height="${c}" fill="${I[role(f,i,j)]}" stroke="${burn()}"/>`;
   s+=`<text x="${l+C*c+10}" y="${y+14}">${fr(f.w[i]*2)} mm · ${fr(2*Math.PI*f.w[i]/S.N)} mm</text>`}
  return[s+'</svg>',W,H]}
-function count(){const n=[0,0,0,0];for(const k in mdl.F){const f=mdl.F[k];if(f.on)for(let i=0;i<f.n;i++)for(let j=0;j<S.N;j++)n[role(f,i,j)]++}return n}
-function drawG(){const n=count();$('vg').innerHTML=`<p style="margin:4px 0 10px;font-size:15px">${FN[S.face]}, ligne 1 au bord. ${S.N%24==0?`Les 24 parties se répètent ${S.N/24} fois.`:`Les ${S.N} parties sont toutes affichées.`} Cases à colorier sur toute la pièce : ${S.col.map((c,i)=>n[i+1]?`${c} ${PEN[c][0]} ${n[i+1]}`:'').filter(Boolean).join(', ')||'aucune'}.</p><div class="row" style="margin-bottom:10px"><button id="png">Télécharger la grille</button></div><div class="scroll" style="overflow-x:auto">${grid('#f2f8f6')[0]}</div>`;
- $('png').onclick=()=>{const[a,W,H]=grid('#111'),im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=W*2+80;c.height=H*2+150;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#111';x.font='600 32px Arial';x.fillText(`${SH[S.shape].n}, ${stk()?(a=>`${FN[S.face].toLowerCase()} Ø haut ${fr(a.dt)}, Ø bas ${fr(a.db)}, hauteur ${fr(a.h)} mm`)(S.pc[S.face]):`Ø ${fr(S.D)} × ${fr(S.H)} mm, ${FN[S.face].toLowerCase()}`}`,40,50);x.font='26px Arial';x.fillText(`${S.N} parties, perles ${fr(S.B)} mm, feutres ${S.col.join(', ')}`,40,90);x.drawImage(im,40,110,W*2,H*2);c.toBlob(b=>out('grille-basket-illusion.png',b))};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(a)}}
+function count(){const n=[0,0,0,0,0,0];for(const k in mdl.F){const f=mdl.F[k];if(f.on)for(let i=0;i<f.n;i++)for(let j=0;j<S.N;j++)n[role(f,i,j)]++}return n}
+function drawG(){const n=count();$('vg').innerHTML=`<p style="margin:4px 0 10px;font-size:15px">${FN[S.face]}, ligne 1 au bord. ${S.N>cols()?`Les ${cols()} parties se répètent ${S.N/cols()} fois.`:`Les ${S.N} parties sont toutes affichées.`} Cases à colorier sur toute la pièce : ${S.col.map((c,i)=>n[i+1]?`${c} ${PEN[c][0]} ${n[i+1]}`:'').filter(Boolean).join(', ')||'aucune'}.</p><div class="row" style="margin-bottom:10px"><button id="png">Télécharger la grille</button></div><div class="scroll" style="overflow-x:auto">${grid('#f2f8f6')[0]}</div>`;
+ $('png').onclick=()=>{const[a,W,H]=grid('#111'),im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=W*2+80;c.height=H*2+150;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#111';x.font='600 32px Arial';x.fillText(`${SH[S.shape].n}, ${stk()?(a=>`${FN[S.face].toLowerCase()} Ø haut ${fr(a.dt)}, Ø bas ${fr(a.db)}, hauteur ${fr(a.h)} mm`)(S.pc[S.face]):`Ø ${fr(S.D)} × ${fr(S.H)} mm, ${FN[S.face].toLowerCase()}`}`,40,50);x.font='26px Arial';x.fillText(`${S.N} parties, perles ${fr(S.B)} mm, feutres ${S.col.filter((_,i)=>count()[i+1]).join(', ')}`,40,90);x.drawImage(im,40,110,W*2,H*2);c.toBlob(b=>out('grille-basket-illusion.png',b))};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(a)}}
 let dl=null;if(self.claude&&claude.use)claude.use('downloads').then(d=>dl=d).catch(()=>{});
 async function out(filename,data){try{if(dl)await dl.save({filename,data});else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}}catch(e){say('Le téléchargement n’a pas abouti.')}}
 
@@ -365,7 +401,7 @@ function sil(k){if(SH[k].pc){const d=SH[k],q=d.pc,ks=Object.keys(q).reverse(),H=
   if(d.pen)o+=sh(0,y-1.5,.8,q[ks[0]].db/2,1);for(const x of ks){const a=q[x];const c=curve(pcPts(a,y)).map(([u,v])=>[u*w,36-Math.min(v,y+a.h-(d.pen?2:4))*z]);o+=`<path d="M${c.map(p=>(22-p[0]).toFixed(1)+' '+p[1].toFixed(1)).join('L')}L${[...c].reverse().map(p=>(22+p[0]).toFixed(1)+' '+p[1].toFixed(1)).join('L')}Z"/>`;y+=a.h+d.ring}o+=sh(y-d.ring,y-d.ring+d.cap-1,d.pen?q[ks[ks.length-1]].dt/2:4,d.pen?4:6,1);
   return`<svg viewBox="0 0 44 36" aria-hidden="true"><g${d.pen?' transform="rotate(50 22 18) translate(0 5)"':''}>${o}</g></svg>`}
  const d=SH[k],p=curve(d.p.map(q=>[q[0]*22*Math.min(1,d.D/d.H/1.2),34-q[1]*Math.min(32,44*d.H/d.D),q[2]]));const R=22;return`<svg viewBox="0 0 44 36" aria-hidden="true"><path d="M${R} 34${p.map(q=>'L'+(R+q[0]).toFixed(1)+' '+q[1].toFixed(1)).join('')}${[...p].reverse().map(q=>'L'+(R-q[0]).toFixed(1)+' '+q[1].toFixed(1)).join('')}Z"/></svg>`}
-function thumb(k){const[,p,n,f]=MO[k],I=inks(),C=24;let s='';const h=Math.min(10,52/n);for(let r=0;r<n;r++)for(let c=0;c<C;c++)s+=`<rect x="${c*h}" y="${r*h}" width="${h}" height="${h}" fill="${I[f(r,c%p)]}" stroke="${burn()}" stroke-width=".4"/>`;return`<svg viewBox="0 0 ${C*h} ${n*h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${s}</svg>`}
+function thumb(k){const[,p,n,f]=MO[k],I=inks(),C=Math.max(24,p);let s='';const h=Math.min(10,52/n);for(let r=0;r<n;r++)for(let c=0;c<C;c++)s+=`<rect x="${c*h}" y="${r*h}" width="${h}" height="${h}" fill="${I[f(r,c%p)]}" stroke="${burn()}" stroke-width=".4"/>`;return`<svg viewBox="0 0 ${C*h} ${n*h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${s}</svg>`}
 function ui(){const f=S.faces[S.face],m=mdl.F[S.face];
  const pick=k=>set(()=>{const n=fresh(k),o=SH[S.shape],q=fam(k)==fam(S.shape),same=(SH[k].N||72)==(o.N||72);for(const a of same?['wood','N','B','col']:['wood','col'])n[a]=S[a];
   if(q&&k!=S.shape){n.faces=JSON.parse(JSON.stringify(S.faces));if(SH[k].st!=null||o.st!=null)n.faces.ext.start=SH[k].st??30;n.face=S.face;if(S.T!=o.T)n.T=S.T;if(!n.pc){if(S.D!=o.D)n.D=S.D;if(S.H!=o.H)n.H=S.H}else for(const x in n.pc)if(S.pc[x].h!=o.pc[x].h)n.pc[x].h=S.pc[x].h}
@@ -384,17 +420,18 @@ function ui(){const f=S.faces[S.face],m=mdl.F[S.face];
  $('bface').textContent=FN[S.face]+(f.on?'':' (face non décorée)');
  $('bands').innerHTML=f.m.map((b,i)=>{const n=MO[b.m][0];return`<li><span>${n}<br><small style="color:var(--soft)">${MO[b.m][2]} ligne${MO[b.m][2]>1?'s':''}</small></span><button data-a="up" data-i="${i}" aria-label="Monter ${n}">↑</button><button data-a="dn" data-i="${i}" aria-label="Descendre ${n}">↓</button><button data-a="inv" data-i="${i}" aria-pressed="${b.inv}" aria-label="Retourner ${n}">⇅</button><button data-a="rm" data-i="${i}" aria-label="Retirer ${n}">×</button></li>`}).join('')||'<li><span>Aucun motif sur cette face.</span></li>';
  for(const k of['off','gap'])if(document.activeElement!=$(k))$(k).value=f[k];$('rep').checked=f.rep;
- btns('lib',Object.keys(MO),'',k=>thumb(k)+`${MO[k][0]}, ${MO[k][2]} l.`,k=>set(()=>{const q=S.faces[S.face];q.on=true;q.m.push({m:k,inv:false})}));for(const b of $('lib').children)b.removeAttribute('aria-pressed');
+ btns('lib',Object.keys(MO).filter(k=>!MO[k][4]),'',k=>thumb(k)+`${MO[k][0]}, ${MO[k][2]} l.`,k=>set(()=>{const q=S.faces[S.face];q.on=true;q.m.push({m:k,inv:false})}));for(const b of $('lib').children)b.removeAttribute('aria-pressed');
+ mine();
  btns('acc',AC.map((a,i)=>i),AC.findIndex(a=>a.slice(1).join()==S.col.join()),i=>`${AC[i][0]}<span>${AC[i].slice(1).map(c=>`<i style="background:${PEN[c][1]}"></i>`).join('')}</span>`,i=>set(()=>S.col=AC[i].slice(1)));
- $('roles').innerHTML=['Contour','Remplissage','Accent'].map((n,i)=>`<label for="c${i}">${n}</label><div class="pen" style="margin-bottom:8px"><span class="sw" style="width:44px;height:44px;background:${PEN[S.col[i]][1]}"></span><select id="c${i}" data-i="${i}" style="flex:1">${Object.keys(PEN).map(c=>`<option value="${c}"${c==S.col[i]?' selected':''}>${c} ${PEN[c][0]}</option>`).join('')}</select></div>`).join('')}
+ $('roles').innerHTML=['Contour','Remplissage','Accent','Couleur 4','Couleur 5'].map((n,i)=>`<label for="c${i}">${n}</label><div class="pen" style="margin-bottom:8px"><span class="sw" style="width:44px;height:44px;background:${PEN[S.col[i]][1]}"></span><select id="c${i}" data-i="${i}" style="flex:1">${Object.keys(PEN).map(c=>`<option value="${c}"${c==S.col[i]?' selected':''}>${c} ${PEN[c][0]}</option>`).join('')}</select></div>`).join('')}
 function thin(){if(!stk())return'';const m=pen()?.8:3,w=Math.min(...mdl.parts.map(p=>p.wall));return w<m?`Il ne reste que ${fr(Math.max(0,w))} mm de bois autour du perçage de ${fr(S.T)} mm au plus mince.`:''}
 function info(){const f=mdl.F[S.face],s=S.faces[S.face],w=f.w.map(r=>2*Math.PI*r/S.N),lo=Math.min(...w),hi=Math.max(...w),mid=2*Math.PI*Math.max(...f.w)/S.B;
  $('stat').innerHTML=f.on?`<b>${FN[S.face]}</b> : ${f.n} perles de ${fr(S.B)} mm, ${S.N} parties (${fr(360/S.N,2)}° chacune), cases larges de ${fr(lo)} à ${fr(hi)} mm. Cases carrées au plus large vers ${Math.round(mid/12)*12||12} parties.`:`<b>${FN[S.face]}</b> : face non décorée.`;
  const a=[thin()].filter(Boolean);if(f.on){const bad=[...new Set(s.m.filter(b=>S.N%MO[b.m][1]).map(b=>MO[b.m][0]))];if(bad.length)a.push(`Ne tombe pas juste en ${S.N} parties : ${bad.join(', ')}.`);
-  if(s.m.length&&need(s)>f.n)a.push(`Il manque ${need(s)-f.n} perles pour tous les motifs.`);const t=w.findIndex(x=>x<1.5);if(t>=0)a.push(`Dès la ligne ${t+1}, les cases font moins de 1,5 mm : difficile avec une pointe de 0,8 mm.`)}
+  if(s.m.length&&need(s)>f.n)a.push(`Il manque ${need(s)-f.n} perle${need(s)-f.n>1?'s':''} pour tous les motifs.`);const t=w.findIndex(x=>x<1.5);if(t>=0)a.push(`Dès la ligne ${t+1}, les cases font moins de 1,5 mm : difficile avec une pointe de 0,8 mm.`)}
  $('warn').textContent=a.join(' ')}
 let raf=0;
-function render(){mdl=build();if(!mdl.F[S.face])S.face=Object.keys(mdl.F)[0];ui();info();$('cam').querySelector('[data-c=o]').hidden=SH[S.shape].t!='box'&&!SH[S.shape].mill;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(view=='3d')draw3();else if(view=='2d')draw2();else drawG()});try{localStorage.setItem('bi-now',JSON.stringify(S))}catch(e){}}
+function render(){S.cust=[...new Set(Object.values(S.faces).flatMap(f=>f.m.map(b=>b.m)))].filter(k=>MO[k][4]).map(k=>MO[k][4]);mdl=build();if(!mdl.F[S.face])S.face=Object.keys(mdl.F)[0];ui();info();$('cam').querySelector('[data-c=o]').hidden=SH[S.shape].t!='box'&&!SH[S.shape].mill;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(view=='3d')draw3();else if(view=='2d')draw2();else drawG()});try{localStorage.setItem('bi-now',JSON.stringify(S))}catch(e){}}
 function show(v){view=v;$('v3').hidden=v!='3d';$('v2').hidden=v!='2d';$('vg').hidden=v!='grille';for(const b of $('tabs').querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v==v);render()}
 $('tabs').innerHTML='<button data-v="3d">3D</button><button data-v="2d">2D</button><button data-v="grille">Grille</button><button id="un" aria-label="Annuler la dernière modification">↶</button>';
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='un'){if(undo.length){S=JSON.parse(undo.pop());render()}}else show(b.dataset.v)};
@@ -408,6 +445,38 @@ for(const[k,p]of[['fs','start'],['fn','n']]){$(k).addEventListener('pointerdown'
 for(const k of['off','gap'])$(k).addEventListener('change',e=>{const v=parseInt(e.target.value)||0;e.target.blur();set(()=>S.faces[S.face][k]=clamp(v,0,k=='off'?40:20))});
 $('bands').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;set(()=>{const m=S.faces[S.face].m;if(b.dataset.a=='rm')m.splice(i,1);else if(b.dataset.a=='inv')m[i].inv=!m[i].inv;else{const j=i+(b.dataset.a=='up'?-1:1);if(m[j])[m[i],m[j]]=[m[j],m[i]]}})};
 $('roles').onchange=e=>set(()=>S.col[+e.target.dataset.i]=+e.target.value);
+/* Éditeur de motif */
+let MY=[];try{for(const o of JSON.parse(localStorage.getItem('bi-motifs'))||[]){const k=custom(o);if(k)MY.push(k)}}catch(e){}
+const keepMy=()=>{try{localStorage.setItem('bi-motifs',JSON.stringify(MY.map(k=>MO[k][4])));return true}catch(e){return false}};
+function mine(){const all=[...new Set([...MY,...S.faces[S.face].m.map(b=>b.m).filter(k=>MO[k][4])])];$('mine').innerHTML=all.map(k=>`<li><button data-k="${k}">${thumb(k)}${MO[k][0]}, ${MO[k][2]} l.</button><button data-e="${k}">Modifier</button>${MY.includes(k)?`<button data-x="${k}" aria-label="Supprimer ${MO[k][0]}">×</button>`:''}</li>`).join('')||'<li class="note" style="margin:0">Aucun pour l’instant.</li>'}
+$('mine').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{k,e:m,x}=b.dataset;if(k)set(()=>{const q=S.faces[S.face];q.on=true;q.m.push({m:k,inv:false})});else if(m)openEd(m,m);else if(x){MY=MY.filter(q=>q!=x);keepMy();render()}};
+let E=null;const wid=()=>DV.filter(d=>d>=2);
+function openEd(k,old){const q=k?MO[k]:null;E={w:q?q[1]:12,h:q?q[2]:9,d:[],col:1,tool:'pin',sh:false,sv:false,old:old||null,un:[],cx:0,cy:0};if(q&&E.w<2)E.w=12;for(let r=0;r<E.h;r++)for(let c=0;c<E.w;c++)E.d.push(q?q[3](r,c%q[1]):0);
+ $('edt').textContent=old?'Modifier mon motif':'Dessiner un motif';$('en').value=old?MO[old][0]:'';$('efrom').innerHTML='<option value="">page blanche</option>'+Object.keys(MO).filter(x=>MO[x][2]>1).map(x=>`<option value="${x}">${MO[x][0]}</option>`).join('');$('efrom').value=k&&!old?k:'';if(!$('ed').open)$('ed').showModal();drawE()}
+$('new').onclick=()=>openEd();
+function drawE(){const I=inks(),cv=$('ec'),W=$('ew').clientWidth,H=$('ew').clientHeight,m=E.tool=='main'||E.w>24?20:14,s=E.s=Math.max(m,Math.min(46,Math.floor((W-4)/E.w),Math.max(18,Math.floor((H-4)/E.h)))),R=Math.min(2,devicePixelRatio||1);cv.width=E.w*s*R;cv.height=E.h*s*R;cv.style.width=E.w*s+'px';cv.style.height=E.h*s+'px';cv.style.touchAction=E.tool=='main'?'auto':'none';const x=cv.getContext('2d');x.scale(R,R);
+ E.d.forEach((v,i)=>{x.fillStyle=I[v];x.fillRect(i%E.w*s,(i/E.w|0)*s,s,s)});for(let c=0;c<=E.w;c++){x.fillStyle=c%6?burn()+'88':burn();x.fillRect(c*s-(c%6?.5:1),0,c%6?1:2,E.h*s)}for(let r=0;r<=E.h;r++){x.fillStyle=burn()+'88';x.fillRect(0,r*s-.5,E.w*s,1)}
+ if(document.activeElement==cv){x.strokeStyle='#f0a51e';x.lineWidth=3;x.strokeRect(E.cx*s+2,E.cy*s+2,s-4,s-4)}
+ const C=Math.max(48,E.w*2),h=8;let g='';E.d.forEach((v,i)=>{if(v)for(let c=i%E.w;c<C;c+=E.w)g+=`<rect x="${c*h}" y="${(i/E.w|0)*h}" width="${h}" height="${h}" fill="${I[v]}"/>`});$('ep').setAttribute('viewBox',`0 0 ${C*h} ${E.h*h}`);$('ep').innerHTML=`<rect width="${C*h}" height="${E.h*h}" fill="${I[0]}"/>${g}`;
+ const op=(a,v)=>a.map(n=>`<option${n==v?' selected':''}>${n}</option>`).join('');$('ew1').innerHTML=op([...new Set([...wid(),E.w])].sort((a,b)=>a-b),E.w);$('eh1').innerHTML=op(Array.from({length:40},(_,i)=>i+1),E.h);
+ $('pal').innerHTML=I.map((c,i)=>`<button type="button" data-c="${i}" aria-pressed="${E.tool!='main'&&E.col==i}" aria-label="${i?`Couleur ${i}, feutre ${S.col[i-1]}`:'Bois nu'}" title="${i?PEN[S.col[i-1]][0]:'Bois nu'}" style="background:${c}"></button>`).join('');
+ for(const b of $('ed').querySelectorAll('[data-t]'))b.setAttribute('aria-pressed',b.dataset.t=='sh'?E.sh:b.dataset.t=='sv'?E.sv:E.tool==b.dataset.t);$('eun').disabled=!E.un.length;
+ const N=[24,36,48,60,72,96,120,144].filter(n=>n%E.w==0);$('em').textContent=N.length?`Tombe juste en ${N.join(', ')} parties. La première ligne est au bord de la pièce.`:'Ce motif ne tombe juste dans aucune division proposée.'}
+const snap=()=>{E.un.push([E.w,E.h,E.d.slice()]);if(E.un.length>60)E.un.shift()};
+function put(c,r,v){if(c<0||r<0||c>=E.w||r>=E.h)return;for(const a of E.sh?[c,E.w-1-c]:[c])for(const b of E.sv?[r,E.h-1-r]:[r])E.d[b*E.w+a]=v}
+function flood(c,r,v){const o=E.d[r*E.w+c];if(o==v)return;const q=[[c,r]];while(q.length){const[a,b]=q.pop();if(b<0||b>=E.h)continue;const x=(a+E.w)%E.w,i=b*E.w+x;if(E.d[i]!=o)continue;E.d[i]=v;q.push([x+1,b],[x-1,b],[x,b+1],[x,b-1])}}
+let pen0=null;const cell=e=>{const b=$('ec').getBoundingClientRect();return[Math.floor((e.clientX-b.left)/E.s),Math.floor((e.clientY-b.top)/E.s)]};
+$('ec').addEventListener('pointerdown',e=>{if(E.tool=='main')return;e.preventDefault();const[c,r]=cell(e);if(c<0||r<0||c>=E.w||r>=E.h)return;snap();if(E.tool=='rem'){flood(c,r,E.col);drawE();return}pen0=[c,r,E.d[r*E.w+c]==E.col&&E.col?0:E.col];put(c,r,pen0[2]);$('ec').setPointerCapture(e.pointerId);drawE()});
+$('ec').addEventListener('pointermove',e=>{if(!pen0)return;const[c,r]=cell(e),n=Math.max(Math.abs(c-pen0[0]),Math.abs(r-pen0[1]));if(!n)return;for(let i=1;i<=n;i++)put(Math.round(pen0[0]+(c-pen0[0])*i/n),Math.round(pen0[1]+(r-pen0[1])*i/n),pen0[2]);pen0[0]=c;pen0[1]=r;drawE()});
+for(const t of['pointerup','pointercancel'])$('ec').addEventListener(t,()=>pen0=null);
+$('ec').addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k){E.cx=clamp(E.cx+k[0],0,E.w-1);E.cy=clamp(E.cy+k[1],0,E.h-1)}else if(e.key==' '||e.key=='Enter'){snap();E.tool=='rem'?flood(E.cx,E.cy,E.col):put(E.cx,E.cy,E.col)}else return;e.preventDefault();drawE()});
+for(const t of['focus','blur'])$('ec').addEventListener(t,()=>E&&drawE());
+function size(w,h){snap();const d=[];for(let r=0;r<h;r++)for(let c=0;c<w;c++)d.push(r<E.h?(w>E.w?E.d[r*E.w+c%E.w]:E.d[r*E.w+c]):0);E.w=w;E.h=h;E.d=d;E.cx=Math.min(E.cx,w-1);E.cy=Math.min(E.cy,h-1);drawE()}
+$('ew1').onchange=e=>size(+e.target.value,E.h);$('eh1').onchange=e=>size(E.w,+e.target.value);$('efrom').onchange=e=>{const k=e.target.value,o=E.old,n=$('en').value,u=E.un,p=[E.w,E.h,E.d.slice()];openEd(k||undefined,null);E.old=o;E.un=[...u,p];$('en').value=n;$('edt').textContent=o?'Modifier mon motif':'Dessiner un motif';drawE()};
+$('eun').onclick=()=>{const u=E.un.pop();if(u){[E.w,E.h,E.d]=u;drawE()}};
+$('ed').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{c,t,a}=b.dataset;if(c!=null){E.col=+c;if(E.tool=='main')E.tool='pin';drawE();const n=$('pal').querySelector(`[data-c="${c}"]`);if(n)n.focus()}else if(t){if(t=='sh'||t=='sv')E[t]=!E[t];else E.tool=E.tool==t?'pin':t;drawE()}else if(a){snap();const o=E.d.slice(),[dx,dy]={l:[1,0],r:[-1,0],u:[0,1],d:[0,-1]}[a]||[0,0];E.d=o.map((_,i)=>a=='0'?0:o[((i/E.w|0)+dy+E.h)%E.h*E.w+(i%E.w+dx+E.w)%E.w]);drawE()}});
+$('es').onclick=()=>{if(!E.d.some(v=>v)){$('em').textContent='Coloriez au moins une case avant d’enregistrer.';return}const id=custom({n:$('en').value.trim()||`Mon motif ${MY.length+1}`,w:E.w,h:E.h,d:E.d.join('')}),o=E.old;if(o&&MY.includes(o))MY=MY.map(k=>k==o?id:k);else MY.push(id);MY=[...new Set(MY)];const ok=keepMy();$('ed').close();set(()=>{let hit=false;if(o)for(const f of Object.values(S.faces))for(const b of f.m)if(b.m==o){b.m=id;hit=true}if(!hit){const q=S.faces[S.face];q.on=true;q.m.push({m:id,inv:false})}});if(!ok)say('Ce navigateur bloque l’enregistrement des motifs : copiez le code du projet pour les garder.')};
+addEventListener('resize',()=>{if($('ed').open)drawE()});
 let P=[];try{P=JSON.parse(localStorage.getItem('bi-projets'))||[]}catch(e){}
 function store(){let ok=true;try{localStorage.setItem('bi-projets',JSON.stringify(P))}catch(e){ok=false}list();return ok}
 function list(){$('saved').textContent='';P.forEach((p,i)=>{const li=document.createElement('li'),a=document.createElement('button'),b=document.createElement('button');a.textContent=p.n;a.onclick=()=>{const s=valid(p.s);if(s){push();S=s;if(ctl)ctl.moved=false;$('pname').value=p.n;render()}};b.textContent='×';b.setAttribute('aria-label','Supprimer '+p.n);b.onclick=()=>{P.splice(i,1);store();say('Projet supprimé.')};li.append(a,b);$('saved').append(li)})}
