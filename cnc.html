@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Simulateur d’insertions CNC</title>
+<meta name="description" content="Simulateur d’insertions gravées à la CNC pour le tournage sur bois : résine coulée ou pièces mâle et femelle, image ou texte, vide de collage, résultat tourné et G-code.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;500;600&family=Bebas+Neue&family=Cinzel:wght@700&family=Dancing+Script:wght@700&family=Great+Vibes&family=Lobster&family=MedievalSharp&family=Oswald:wght@600&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:wght@800&family=Rye&family=Stardos+Stencil:wght@700&family=Uncial+Antiqua&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141821);--ink:light-dark(#18202f,#e9edf5);--soft:light-dark(#57627a,#a5b0c6);--line:light-dark(#d2d8e4,#333d52);--field:light-dark(#eff2f8,#212937);--stage:light-dark(#2c3f6b,#17233f);--on:#f3f6fc;--hot:#f0a51e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:28px}h1 a{color:inherit;text-decoration:none;display:inline-block;padding:6px 10px 6px 0}h2{font-size:25px;margin-bottom:14px}h3{font-size:17px;font-weight:600;margin:18px 0 6px}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=number],input[type=text],textarea{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:0 12px;width:auto}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--stage);color:var(--on);border-color:var(--stage)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input[type=range]{width:100%;height:44px;accent-color:var(--hot);margin:0}
+label,.lab{font-size:15px;color:var(--soft);display:block}
+.row{display:flex;flex-wrap:wrap;gap:8px}.two,.three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.two input,.three input,.two select{width:100%}
+.note{font-size:14px;color:var(--soft);margin:8px 0 0}.gap{margin-top:16px}
+.head{display:flex;justify-content:space-between;align-items:baseline}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ink)}.chk input{width:22px;height:22px;accent-color:var(--stage)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:100vh}
+#stage{background:var(--stage);color:var(--on);position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column}
+#stage header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 16px 8px}
+#stage button{background:#ffffff1f;border-color:#ffffff40;color:var(--on)}#stage button[aria-pressed=true]{background:var(--hot);color:#1d1503;border-color:var(--hot)}
+#views{flex:1;position:relative;min-height:0}.view{position:absolute;inset:0}
+#v3{display:flex;flex-direction:column}#box{flex:1;position:relative;min-height:0;overflow:hidden}#box canvas{display:block;position:absolute;inset:0;touch-action:none}
+#wait{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center}
+#steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;padding:0 16px}#steps label{color:var(--on);font-size:14px;line-height:1.3;min-height:18px}#steps input{height:34px}
+#cam{padding:2px 16px 10px}
+#v2,#vf{overflow:auto;padding:0 16px 16px}
+#v2 svg,#v2 canvas{display:block;width:100%;max-width:980px;margin:0 auto}#v2 p{max-width:980px;margin:14px auto 6px;font-size:15px}
+.pt{cursor:grab;touch-action:none}
+#vf table{border-collapse:collapse;width:100%;font-size:15px}#vf th,#vf td{text-align:left;padding:7px 8px;border-bottom:1px solid #ffffff30;font-variant-numeric:tabular-nums}
+#info{padding:10px 16px 14px;font-size:15px;line-height:1.4;background:#0000002e}#warn{color:#ffd27a}#warn:empty{display:none}
+#panel section{padding:24px 18px;border-bottom:1px solid var(--line)}
+#mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#mods button{padding:6px;text-align:left;font-size:14px;line-height:1.25}#mods canvas{display:block;width:100%;height:auto;border-radius:4px;margin-bottom:5px}
+#faces button{min-width:44px;padding:0}
+#lays{list-style:none;padding:0;margin:0}#lays li{display:grid;grid-template-columns:30px minmax(0,1fr) 84px 44px;gap:8px;align-items:center;margin-bottom:8px}#lays i{height:44px;border-radius:5px;border:1px solid #0004}#lays input[type=color]{grid-column:2/4;width:100%;height:44px;padding:2px;border:1px solid var(--line);border-radius:6px;background:none}#lays button{padding:0}
+#forms button{padding:6px 10px}
+#saved{list-style:none;padding:0;margin:12px 0 0}#saved li{display:flex;gap:8px;margin-bottom:8px}#saved button:first-child{flex:1;text-align:left}
+textarea{width:100%;padding:10px;min-height:70px}
+@media(max-width:860px){main{display:block}#mods{grid-template-columns:none;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:150px;overflow-x:auto;padding-bottom:8px}#stage{height:62vh;height:62dvh;z-index:3}#stage header{padding:6px 12px 4px;flex-wrap:nowrap}#tabs{flex:none;flex-wrap:nowrap;gap:6px}#tabs button{padding:0 10px;flex:none}h1{font-size:20px}#info{padding:6px 12px 8px;font-size:14px}#steps{padding:0 12px}#cam{padding:0 12px 6px;flex-wrap:nowrap;overflow-x:auto;gap:6px}#cam button{flex:none;padding:0 10px}#v2,#vf{padding:0 10px 10px}#vf table{font-size:13px}#vf th,#vf td{padding:6px 4px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#other a{color:inherit;font-weight:600}
+#vg{overflow:auto;padding:0 16px 16px}.view canvas.fl{display:block;width:100%;max-width:980px;margin:0 auto;border-radius:4px}.view p{max-width:980px;margin:12px auto 6px;font-size:15px}
+#v2 canvas.sq{max-width:min(520px,100%)}
+#vg table{border-collapse:collapse;width:100%;max-width:980px;margin:0 auto;font-size:15px}#vg th,#vg td{text-align:left;padding:8px;border-bottom:1px solid #ffffff30;vertical-align:top}#vg .file{max-width:980px;margin:10px auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff30;padding-bottom:10px}
+#stg{display:flex;gap:6px;overflow-x:auto;padding:0 16px 4px}#stg button{flex:none}
+#trnb{padding:0 16px}#trnb label{color:var(--on);font-size:14px}
+#its button,#kinds button{padding:0 12px}#verdict{font-weight:600}#verdict.ok{color:#a9e6b4}#verdict.bad{color:#ffb3a0}#verdict.mid{color:#ffd27a}
+#mods{grid-template-columns:repeat(2,minmax(0,1fr))}#mods button{min-height:52px;padding:8px 10px}
+@media(max-width:860px){#mods{display:grid;grid-template-rows:none;grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}#stg,#trnb{padding-inline:12px}#stg button{padding:0 10px}#vg{padding:0 10px 10px}#vg table{font-size:13px}#vg th,#vg td{padding:6px 4px}#steps{display:none}}
+</style>
+</head>
+<body>
+<main>
+<div id="stage">
+<header><h1><a href="./" aria-label="Retour à l’accueil">←</a> <span id="ttl"></span></h1><div class="row" id="tabs" role="group" aria-label="Vue"><button data-v="3d">3D</button><button data-v="2d">Coupe</button><button data-v="g">G-code</button><button id="un" aria-label="Annuler la dernière modification">↶</button></div></header>
+<div id="views">
+<div class="view" id="v3"><div id="box"><div id="wait">Chargement de la vue 3D…</div></div>
+<div id="stg" role="group" aria-label="Étape"></div>
+<div id="trnb"><label for="trn" id="trnl"></label><input type="range" id="trn" min="0" max="100" value="100"></div>
+<div class="row" id="cam"><button data-c="q">3/4</button><button data-c="f">Face</button><button data-c="t">Bout</button><button data-c="s" aria-pressed="false">Tourner</button><button data-c="p">Photo</button></div></div>
+<div class="view" id="v2" hidden></div>
+<div class="view" id="vg" hidden></div>
+</div>
+<div id="info"><div id="verdict" aria-live="polite"></div><div id="stat"></div><div id="warn" role="status"></div></div>
+</div>
+<div id="panel">
+<section><h2>Partir d’un exemple</h2><div id="mods"></div><p class="note" id="other"></p></section>
+<section><h2>La pièce à 4 faces</h2>
+<div class="three"><div><label for="W">Côté, mm</label><input id="W" type="number" min="10" max="200" step="0.5" inputmode="decimal"></div><div><label for="L">Longueur, mm</label><input id="L" type="number" min="20" max="400" inputmode="decimal"></div><div><label for="bore">Perçage, Ø mm</label><input id="bore" type="number" min="0" max="180" step="0.5" inputmode="decimal"></div></div>
+<div class="two gap"><div><label for="base">Bois de la pièce</label><select id="base"></select></div><div><label for="ins" id="insl"></label><select id="ins"></select></div></div>
+<input type="color" id="insc" aria-label="Couleur de la résine" style="width:100%;height:44px;margin-top:8px">
+<p class="note">Le perçage traverse toute la pièce : creux de la boîte ou du bol, trou du poivrier, tube du stylo.</p>
+</section>
+<section><h2>Le motif</h2>
+<div class="row" id="its" role="group" aria-label="Éléments du motif"></div>
+<div class="row" style="margin-top:8px"><button id="aT">+ Texte</button><button id="aM">+ Motif</button><button id="aI">+ Image</button></div><input type="file" id="file" accept="image/*" hidden>
+<div id="ied">
+<div id="eT"><label for="txt" class="gap">Texte</label><input id="txt" type="text" maxlength="80" style="width:100%"><label for="font" class="gap">Police</label><select id="font" style="width:100%"></select><button id="aF" style="margin-top:8px">Utiliser une police de mon appareil</button><input type="file" id="ffile" accept=".ttf,.otf,.woff,.woff2" hidden></div>
+<div id="eM"><label for="shape" class="gap">Motif</label><select id="shape" style="width:100%"></select></div>
+<div id="eI"><p class="note">Les zones foncées de l’image sont gravées. Un dessin noir sur blanc donne le meilleur résultat.</p><div class="head"><label for="thr">Seuil foncé ou clair</label><output id="thro"></output></div><input type="range" id="thr" min="5" max="95"><label class="chk" for="inv"><input type="checkbox" id="inv"> Graver plutôt les zones claires</label></div>
+<div class="lab gap" style="margin-bottom:6px">Sur les faces</div><div id="fcs" class="row" role="group" aria-label="Faces gravées"></div>
+<div class="head gap"><label for="size">Hauteur</label><output id="sizeo"></output></div><input type="range" id="size" min="2" step="0.5">
+<div class="head"><label for="py">Position en longueur</label><output id="pyo"></output></div><input type="range" id="py" step="0.5">
+<div class="head"><label for="pq">Position en travers</label><output id="pqo"></output></div><input type="range" id="pq" step="0.5">
+<div class="head"><label for="rot">Rotation</label><output id="roto"></output></div><input type="range" id="rot" min="-180" max="180" step="5">
+<button id="del">Supprimer cet élément</button>
+</div></section>
+<section><h2>La gravure</h2>
+<div class="row" id="cuts" role="group" aria-label="Type de gravure"></div><p class="note" id="cutn"></p>
+<div class="two gap"><div><label for="Z" id="Zl"></label><input id="Z" type="number" min="0.5" max="80" step="0.1" inputmode="decimal"></div><div data-m="mf"><label for="SD">Enfoncement du mâle, mm</label><input id="SD" type="number" min="0.3" max="80" step="0.1" inputmode="decimal"></div>
+<div data-c="v"><label for="va">Angle de la fraise en V</label><select id="va"></select></div><div><label for="dia" id="dial"></label><input id="dia" type="number" min="0.4" max="20" step="0.1" inputmode="decimal"></div>
+<div data-m="mf" data-c="d"><label for="jeu">Jeu autour du mâle, mm</label><input id="jeu" type="number" min="0" max="1" step="0.01" inputmode="decimal"></div><div data-m="mf"><label for="FD">Écart entre les deux planches, mm</label><input id="FD" type="number" min="0.5" max="20" step="0.1" inputmode="decimal"></div></div>
+<label class="chk" for="comp" data-c="v"><input type="checkbox" id="comp"> Garder la bonne taille du motif après tournage</label>
+<button id="auto" class="gap" style="width:100%">Régler les profondeurs pour ce tournage</button>
+<p class="note" id="auton"></p>
+</section>
+<section><h2>Le tournage</h2>
+<div class="lab" style="margin-bottom:6px">Forme finie</div><div id="forms" class="row" role="group" aria-label="Forme finie"></div>
+<div class="head gap"><label for="D">Diamètre fini le plus grand</label><output id="Do"></output></div><input type="range" id="D" min="4" step="0.5">
+</section>
+<section><h2>Réglages de la CNC</h2>
+<div class="two"><div><label for="S">Broche, tr/min</label><input id="S" type="number" min="1000" max="60000" step="500"></div><div><label for="F">Avance, mm/min</label><input id="F" type="number" min="20" max="10000" step="10"></div><div><label for="Fz">Plongée, mm/min</label><input id="Fz" type="number" min="10" max="3000" step="10"></div><div><label for="safe">Hauteur de sécurité, mm</label><input id="safe" type="number" min="2" max="50"></div><div><label for="pasZ">Passe fraise cylindrique, mm</label><input id="pasZ" type="number" min="0.1" max="10" step="0.1" inputmode="decimal"></div><div data-c="v"><label for="pasV">Passe fraise en V, mm</label><input id="pasV" type="number" min="0.1" max="3" step="0.05" inputmode="decimal"></div></div>
+<p class="note">Valeurs de départ prudentes pour du bois dur. Reprenez celles du fabricant de votre fraise.</p>
+</section>
+<section><h2>Mes projets</h2>
+<div class="row"><input id="pname" type="text" aria-label="Nom du projet" placeholder="Nom du projet" style="flex:1"><button id="save">Enregistrer</button></div>
+<ul id="saved"></ul><p class="note">Les projets et les images restent dans ce navigateur, rien n’est envoyé.</p>
+<label for="code" class="gap">Code du projet</label><textarea id="code" spellcheck="false"></textarea>
+<div class="row" style="margin-top:8px"><button id="copy">Copier mon projet</button><button id="load">Charger ce code</button></div><p class="note" id="msg" role="status"></p>
+</section>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="cnc-calc.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),fr=(n,d=1)=>(+n.toFixed(d)).toLocaleString('fr-CH',{maximumFractionDigits:d}).replace('.',','),{clamp}=CNC,PI=Math.PI,copy=o=>JSON.parse(JSON.stringify(o));
+/* Matières : nom, couleur, genre (0 bois, 1 résine, 2 métal) */
+const MT={erable:['Érable','#ead7b0',0],houx:['Houx','#f3ecdc',0],buis:['Buis','#dfc27a',0],frene:['Frêne','#dcc295',0],hetre:['Hêtre','#d5ad80',0],chene:['Chêne','#bd9562',0],merisier:['Merisier','#b87b4d',0],acajou:['Acajou','#8e4a30',0],padouk:['Padouk','#b23f22',0],amarante:['Amarante','#6d2f5c',0],noyer:['Noyer','#6d4a32',0],wenge:['Wengé','#3d2a20',0],ebene:['Ébène','#221c1a',0],
+pnoir:['Placage teinté noir','#191919',0],prouge:['Placage teinté rouge','#b3222a',0],pbleu:['Placage teinté bleu','#2456a4',0],pvert:['Placage teinté vert','#2f7a45',0],pjaune:['Placage teinté jaune','#e8b62a',0],
+rturq:['Résine turquoise','#1fa7ab',1],rbleu:['Résine bleue','#1c4fb0',1],rrouge:['Résine rouge','#c01f2e',1],rvert:['Résine verte','#1f8a4c',1],rviolet:['Résine violette','#6b2fa0',1],rorange:['Résine orange','#ef7a1a',1],rblanc:['Résine blanche','#f4f4f0',1],rnoir:['Résine noire','#121214',1],
+alu:['Aluminium','#c9ced2',2],laiton:['Laiton','#d2a83f',2],cuivre:['Cuivre','#c26f43',2]};
+const mat=k=>k[0]=='#'?['Résine, couleur libre',k,1]:MT[k];
+const okMat=k=>typeof k=='string'&&(Object.hasOwn(MT,k)||/^#[0-9a-f]{6}$/i.test(k));
+
+/* Formes finies : [rayon relatif, position de bas en haut, angle vif] */
+const FO={droit:['Cylindre',[[1,0],[1,.5],[1,1]]],stylo:['Stylo',[[.84,0],[1,.55],[.9,1]]],convexe:['Fuseau',[[.6,0],[.92,.25],[1,.5],[.92,.75],[.6,1]]],concave:['Concave',[[1,0],[.7,.5],[1,1]]],conique:['Conique',[[1,0],[.8,.5],[.6,1]]],poivrier:['Poivrier',[[1,0],[.95,.1],[.74,.4],[.84,.68],[.94,.8],[.58,1]]],vase:['Vase',[[.55,0],[.93,.28],[1,.45],[.5,.8],[.64,1]]],gobelet:['Gobelet',[[.85,0],[.32,.1],[.26,.38],[.86,.6],[1,1]]],rouleau:['Rouleau',[[.36,0],[.44,.09],[.28,.15,1],[1,.155,1],[1,.5],[1,.845,1],[.28,.85,1],[.44,.91],[.36,1]]],oeuf:['Œuf',[[.22,0],[.8,.16],[1,.45],[.72,.82],[.2,1]]]};
+
+function curve(P){const out=[];let i=0;while(i<P.length-1){let j=i+1;while(j<P.length-1&&!P[j][2])j++;const q=P.slice(i,j+1),n=q.length,ph=(a,b)=>[2*a[0]-b[0],2*a[1]-b[1]],e=[ph(q[0],q[1]),...q,ph(q[n-1],q[n-2])];
+  if(n==2)out.push(q[0].slice(0,2),q[1].slice(0,2));else for(let s=0;s<n-1;s++)for(let k=0;k<=14;k++){const t=k/14,[a,b,c,d]=e.slice(s,s+4);out.push([0,1].map(x=>.5*(2*b[x]+(c[x]-a[x])*t+(2*a[x]-5*b[x]+4*c[x]-d[x])*t*t+(3*b[x]-a[x]-3*c[x]+d[x])*t*t*t)))}
+  i=j}return out}
+const FT={'Oswald':600,'Bebas Neue':400,'Playfair Display':800,'Cinzel':700,'Uncial Antiqua':400,'MedievalSharp':400,'Lobster':400,'Pacifico':400,'Dancing Script':700,'Great Vibes':400,'Rye':400,'Stardos Stencil':700,'Permanent Marker':400,'Arial':700,'Georgia':700,'Police importée':400};
+const FN={'Uncial Antiqua':'Uncial Antiqua (celtique)','MedievalSharp':'MedievalSharp (médiéval)','Great Vibes':'Great Vibes (calligraphie)','Rye':'Rye (western)','Stardos Stencil':'Stardos Stencil (pochoir)'};
+/* Motifs dans un carré de côté 1 centré */
+const SH={coeur:['Cœur',x=>{x.beginPath();x.moveTo(0,.48);x.bezierCurveTo(-.75,-.05,-.45,-.62,0,-.22);x.bezierCurveTo(.45,-.62,.75,-.05,0,.48);x.fill()}],
+etoile:['Étoile',x=>{x.beginPath();for(let i=0;i<10;i++){const r=i%2?.2:.5,a=i*PI/5;x.lineTo(r*Math.sin(a),-r*Math.cos(a))}x.closePath();x.fill()}],
+triquetra:['Triquetra celtique',x=>{x.lineWidth=.075;const R=.385;for(let k=0;k<3;k++){const a=(-30+120*k)*PI/180;x.beginPath();x.arc(R/Math.sqrt(3)*Math.cos(a),.09+R/Math.sqrt(3)*Math.sin(a),R,a+PI/2,a+PI*1.5);x.stroke()}}],
+croix:['Croix celtique',x=>{x.fillRect(-.07,-.5,.14,1);x.fillRect(-.33,-.22,.66,.14);x.lineWidth=.075;x.beginPath();x.arc(0,-.15,.21,0,7);x.stroke()}],
+feuille:['Feuille',x=>{x.beginPath();x.moveTo(0,-.5);x.bezierCurveTo(.42,-.15,.36,.25,0,.36);x.bezierCurveTo(-.36,.25,-.42,-.15,0,-.5);x.fill();x.fillRect(-.025,.3,.05,.2);x.globalCompositeOperation='destination-out';x.lineWidth=.035;x.beginPath();x.moveTo(0,-.32);x.lineTo(0,.34);for(const y of[-.1,.08]){x.moveTo(0,y+.1);x.lineTo(.2,y-.06);x.moveTo(0,y+.1);x.lineTo(-.2,y-.06)}x.stroke()}],
+losanges:['Frise de losanges',x=>{for(let i=-2;i<=2;i++){x.beginPath();x.moveTo(i*.8,-.5);x.lineTo(i*.8+.36,0);x.lineTo(i*.8,.5);x.lineTo(i*.8-.36,0);x.fill()}}],
+vagues:['Vagues',x=>{x.lineWidth=.16;for(const o of[-.28,.12]){x.beginPath();for(let i=-60;i<=60;i++)x.lineTo(i/30,o+.17*Math.sin(i/30*PI*2));x.stroke()}}],
+grecque:['Grecque',x=>{x.lineWidth=.13;x.beginPath();for(let k=-2;k<2;k++){const o=k;for(const[a,b]of[[0,.42],[0,-.42],[.76,-.42],[.76,.16],[.28,.16],[.28,-.14],[.5,-.14]])x[a==0&&b==.42?'moveTo':'lineTo'](o+a,b);x.moveTo(o+.76,.16);x.lineTo(o+.76,.42);x.lineTo(o+1,.42)}x.stroke()}],
+fleches:['Chevrons',x=>{x.lineWidth=.18;for(let i=-3;i<=3;i++){x.beginPath();x.moveTo(i*.45-.18,-.42);x.lineTo(i*.45+.18,0);x.lineTo(i*.45-.18,.42);x.stroke()}}]};
+const it=o=>({k:'txt',t:'BOIS',font:'Oswald',shape:'coeur',img:null,thr:50,inv:false,f:[0],size:14,py:0,pq:0,rot:0,...o});
+const P0=(m,o)=>({v:1,mode:m,W:40,L:140,D:36,bore:0,form:'droit',base:'noyer',ins:m=='res'?'rturq':'erable',items:[it({})],cur:0,cut:m=='res'?'d':'v',Z:6,SD:5,FD:1.5,va:30,dia:m=='res'?2:3,jeu:.1,comp:true,S:18000,F:800,Fz:250,safe:5,pasZ:1,pasV:.4,...o});
+const MD={res:[
+['Prénom en résine, fraise droite',P0('res',{items:[it({t:'CAMILLE',font:'Oswald',f:[0,2],size:14})]})],
+['Celtique gravé en V',P0('res',{base:'padouk',ins:'rnoir',cut:'v',Z:9,dia:3,items:[it({k:'mot',shape:'triquetra',f:[0,1,2,3],size:24}),it({t:'Éire',font:'Uncial Antiqua',f:[0,2],size:11,py:42})]})],
+['Stylo, frise sur 4 faces',P0('res',{W:18,L:120,D:14,bore:7,form:'stylo',base:'ebene',ins:'rorange',Z:4,dia:1,items:[it({k:'mot',shape:'losanges',f:[0,1,2,3],size:6})]})],
+['Boîte ronde, cœurs',P0('res',{W:90,L:70,D:86,bore:74,base:'frene',ins:'rrouge',Z:7,dia:3,items:[it({k:'mot',f:[0,1,2,3],size:26,rot:90})]})]],
+mf:[
+['Boîte : le vide tombe dans le creux',P0('mf',{W:90,L:70,D:86,bore:76,Z:10.5,SD:9.8,dia:3,items:[it({k:'mot',shape:'etoile',f:[0,1,2,3],size:26,rot:90})]})],
+['Texte : le vide reste dans la paroi',P0('mf',{base:'merisier',ins:'wenge',Z:7,SD:6.2,items:[it({t:'Atelier',font:'Lobster',f:[0,2],size:15})]})],
+['Poivrier : feuilles et texte',P0('mf',{W:62,L:150,D:58,bore:36,base:'noyer',Z:7,SD:6,items:[it({k:'mot',shape:'feuille',f:[0,1,2,3],size:22}),it({t:'POIVRE',font:'Cinzel',f:[0,2],size:9,py:48})]})],
+['Coupe droite, jeu de 0,1 mm',P0('mf',{cut:'d',dia:2,Z:8.4,SD:7.6,base:'erable',ins:'padouk',items:[it({k:'mot',shape:'coeur',f:[0,2],size:22}),it({k:'mot',shape:'fleches',f:[1,3],size:18})]})],
+['À corriger : le vide est visible',P0('mf',{Z:6,SD:4,D:34,items:[it({k:'mot',shape:'coeur',f:[0,1,2,3],size:22})]})]]};
+const VA=[10,15,20,30,45,60,90];
+let mode=/male/.test(location.hash)?'mf':'res',S,undo=[],view='3d',stg=3,turn=100,M,spin=false;
+const n0=(v,d,a,b)=>isFinite(+v)&&v!==null&&v!==''?clamp(+v,a,b):d;
+function valid(o){if(!o||o.mode!=mode||!Array.isArray(o.items))return null;const d=P0(mode,{}),s={...d};for(const[k,a,b]of[['W',10,200],['L',20,400],['D',4,280],['bore',0,180],['Z',.5,80],['SD',.3,80],['FD',.5,20],['dia',.4,20],['jeu',0,1],['S',1000,60000],['F',20,10000],['Fz',10,3000],['safe',2,50],['pasZ',.1,10],['pasV',.1,3]])s[k]=n0(o[k],d[k],a,b);
+ if(Object.hasOwn(FO,o.form))s.form=o.form;if(okMat(o.base))s.base=o.base;if(okMat(o.ins))s.ins=o.ins;s.cut=o.cut=='v'?'v':'d';if(VA.includes(+o.va))s.va=+o.va;s.comp=o.comp!==false;
+ s.items=o.items.slice(0,8).map(q=>it({k:['txt','mot','img'].includes(q.k)?q.k:'txt',t:String(q.t||'').slice(0,80),font:Object.hasOwn(FT,q.font)?q.font:'Oswald',shape:Object.hasOwn(SH,q.shape)?q.shape:'coeur',img:typeof q.img=='string'&&/^data:image\/(png|webp|jpeg);base64,/.test(q.img)?q.img:null,thr:n0(q.thr,50,5,95),inv:!!q.inv,f:(Array.isArray(q.f)?q.f:[0]).map(Number).filter(f=>f>=0&&f<4&&Number.isInteger(f)),size:n0(q.size,14,1,300),py:n0(q.py,0,-200,200),pq:n0(q.pq,0,-100,100),rot:n0(q.rot,0,-180,180)}));
+ s.cur=clamp(Math.round(n0(o.cur,0,0,7)),0,Math.max(0,s.items.length-1));return s}
+
+/* Champs de distance par face */
+const imgs=new Map(),cache=new Map();
+function getImg(u){let i=imgs.get(u);if(!i){i=new Image();i.onload=()=>{i.ok=true;cache.clear();render()};i.src=u;imgs.set(u,i)}return i.ok?i:null}
+const fontCss=q=>`${FT[q.font]} 100px "${q.font=='Police importée'?'CNCperso':q.font}", Arial`,fw=new Set();
+function field(f){const its=S.items.filter(q=>q.f.includes(f)&&(q.k!='txt'||q.t.trim())&&(q.k!='img'||q.img));if(!its.length)return null;
+ const key=JSON.stringify([its.map(q=>({...q,f:0})),S.W,S.L,S.cut=='d'?[S.dia,S.mode]:0]);if(cache.has(key))return cache.get(key);
+ const pad=12,px=Math.max(.1,Math.sqrt((S.L+2*pad)*(S.W+2*pad)/7e5)),w=Math.round((S.L+2*pad)/px),h=Math.round((S.W+2*pad)/px),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});let wait=false;
+ for(const q of its){x.save();x.scale(1/px,1/px);x.translate(S.L/2+pad+q.py,S.W/2+pad+q.pq);x.rotate(q.rot*PI/180);x.fillStyle=x.strokeStyle='#000';
+  if(q.k=='txt'){const F=fontCss(q);if(!fw.has(F)){fw.add(F);document.fonts.load(F,q.t).then(()=>{cache.clear();render()}).catch(()=>{})}x.font=F;const m=x.measureText('H'),k=q.size/(m.actualBoundingBoxAscent||70);x.scale(k,k);x.textAlign='center';x.fillText(q.t,0,(m.actualBoundingBoxAscent||70)/2)}
+  else if(q.k=='mot'){const t=document.createElement('canvas');t.width=w;t.height=h;const y=t.getContext('2d');y.setTransform(x.getTransform());y.scale(q.size,q.size);SH[q.shape][1](y);x.setTransform(1,0,0,1,0,0);x.drawImage(t,0,0)}
+  else{const i=getImg(q.img);if(!i)wait=true;else{const H=Math.min(700,i.naturalHeight),W=Math.max(1,Math.round(H*i.naturalWidth/i.naturalHeight)),t=document.createElement('canvas');t.width=W;t.height=H;const y=t.getContext('2d');y.drawImage(i,0,0,W,H);const d=y.getImageData(0,0,W,H),a=d.data,T=q.thr*2.55;for(let k=0;k<a.length;k+=4){const l=.3*a[k]+.59*a[k+1]+.11*a[k+2],v=clamp(.5+(q.inv?l-T:T-l)/40,0,1);a[k]=a[k+1]=a[k+2]=0;a[k+3]*=v}y.putImageData(d,0,0);const hh=q.size,ww=hh*W/H;x.imageSmoothingQuality='high';x.drawImage(t,-ww/2,-hh/2,ww,hh)}}
+  x.restore()}
+ const d=x.getImageData(0,0,w,h).data,a=new Float32Array(w*h);let b=null;for(let i=0;i<a.length;i++){a[i]=d[i*4+3]/255;if(a[i]>.5){const X=i%w,Y=i/w|0;if(!b)b=[X,X,Y,Y];else{if(X<b[0])b[0]=X;if(X>b[1])b[1]=X;if(Y>b[3])b[3]=Y}}}
+ if(!b)return null;const F={w,h,px,y0:-S.L/2-pad,q0:-S.W/2-pad,sd:CNC.sdf(a,w,h,px),id:key};F.area=a.reduce((p,v)=>p+(v>.5),0);F.box={y0:F.y0+b[0]*px,y1:F.y0+(b[1]+1)*px,q0:F.q0+b[2]*px,q1:F.q0+(b[3]+1)*px};
+ if(S.cut=='d'){const s0=F.sd;F.sd=CNC.round(s0,w,h,px,S.dia/2,S.mode=='mf');let l=0;for(let i=0;i<s0.length;i++)if(s0[i]>px&&F.sd[i]<=0)l++;F.lost=l/F.area}
+ if(!wait){cache.set(key,F);if(cache.size>10)cache.delete(cache.keys().next().value)}return F}
+function profile(){const o=[];for(const p of curve(FO[S.form][1])){const q=[clamp(p[0],.04,1)*S.D/2,(clamp(p[1],0,1)-.5)*S.L],l=o[o.length-1];if(!l||q[1]-l[1]>1e-4){if(l){const k=Math.ceil((q[1]-l[1])/(S.L/60));for(let i=1;i<k;i++)o.push([l[0]+(q[0]-l[0])*i/k,l[1]+(q[1]-l[1])*i/k])}o.push(q)}}return o}
+const rAt=(P,y)=>{let i=1;while(i<P.length-1&&P[i][1]<y)i++;const a=P[i-1],b=P[i];return a[0]+(b[0]-a[0])*clamp((y-a[1])/(b[1]-a[1]||1),0,1)};
+function params(F,tm){const ta=Math.tan(S.va*PI/360);return{mode:S.mode,cut:S.cut,Z:S.Z,SD:Math.min(S.SD,S.Z),FD:S.FD,ta,e:S.cut=='v'&&S.comp?tm*ta:0,jeu:S.cut=='d'&&S.mode=='mf'?S.jeu:0}}
+function build(){const prof=profile(),F=[0,1,2,3].map(field),used=F.map((f,i)=>f?i:-1).filter(i=>i>=0),b=Math.min(S.bore/2,S.D/2-.3),R=y=>rAt(prof,y);
+ /* profondeur moyenne enlevée au tournage là où se trouve le motif */
+ const raw={mode:'res',cut:'d',Z:1e3,SD:0,FD:1,ta:1,e:0,jeu:0},pre=used.map(i=>CNC.check(F[i],raw,S.W,S.L,R,b,Math.max(3,Math.round(.6/F[i].px)))),tmax=Math.max(0,...pre.map(c=>c.tmax)),qmax=Math.max(0,...pre.map(c=>c.qmax)),ym=used.length?(F[used[0]].box.y0+F[used[0]].box.y1)/2:0,t0=Math.max(0,S.W/2-R(ym)),P=params(null,(t0+tmax)/2);
+ const ck={motif:0,vu:0,vide:0,surf:0,trou:0,ouvre:0,mur:1e9,hors:0,bois:1e9,yv:null};for(const i of used){const c=CNC.check(F[i],P,S.W,S.L,R,b);for(const k of['motif','vu','vide','surf','trou','ouvre','hors'])ck[k]+=c[k];ck.mur=Math.min(ck.mur,c.mur);ck.bois=Math.min(ck.bois,c.bois);if(c.yv!=null&&ck.yv==null)ck.yv=c.yv}
+ return{prof,F,used,b,R,P,tmax,qmax,t0,ck,lost:Math.max(0,...used.map(i=>F[i].lost||0))}}
+const u=k=>[Math.sin(k*PI/2),Math.cos(k*PI/2)];
+/* Matière en un point : 0 bois, 1 insertion, 2 vide. La dernière face gravée l'emporte. */
+function at(x,y,z){for(let k=3;k>=0;k--){const F=M.F[k];if(!F)continue;const[a,c]=u(k),t=S.W/2-(x*a+z*c);if(t<0||t>M.P.Z)continue;const q=x*c-z*a;if(Math.abs(q)>S.W/2)continue;const m=CNC.fill(M.P,CNC.sample(F,y,q),t);if(m)return m}return 0}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+
+/* 3D */
+let ren,sc,cam,ctl,grp,shadow,mtl,U,dirty=true,ang=[.35,.42];
+const GL=`varying vec3 vP;varying vec3 vCam;varying mat3 vNM;uniform sampler2D uT0,uT1,uT2,uT3;uniform vec4 uG;uniform vec4 uHas;uniform float uW,uZ,uSD,uFD,uTa,uE,uJ,uScale,uKb,uKi;uniform int uCut,uMf,uStg;uniform vec3 uBase,uIns;uniform vec4 uCtr;uniform vec3 uHalf;float gRough;vec3 gN;bool gOver;
+float hh(vec3 p){p=fract(p*.3183+vec3(.71,.113,.419));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1)),f.x),f.y),f.z);}
+vec3 wood(vec3 P,vec3 c,float k){if(k>1.5)return c*(.97+.05*ns(vec3(P.x*8.,P.y*.4,P.z*8.)));if(k>.5)return c*(.88+.24*ns(P*uScale*.22+3.));vec3 q=P*uScale;float r=length(q.xz+vec2(23.,-11.))+1.6*ns(vec3(q.x*.12,q.y*.03,q.z*.12));return c*(.86+.13*(.5+.5*sin(r*2.1))+.13*ns(vec3(q.x*2.6,q.y*.12,q.z*2.6)));}
+float sd(int k,float y,float q){vec2 c=vec2((y-uG.x)*uG.z,(q-uG.y)*uG.w);if(k==0)return uHas.x>.5?texture2D(uT0,c).r:-99.;if(k==1)return uHas.y>.5?texture2D(uT1,c).r:-99.;if(k==2)return uHas.z>.5?texture2D(uT2,c).r:-99.;return uHas.w>.5?texture2D(uT3,c).r:-99.;}
+float dF(float s){return uCut==1?clamp((s+uE)/uTa,0.,uZ):(s>0.?uZ:0.);}
+float dM(float s){return uCut==1?clamp(uSD-(s+uE)/uTa,0.,uSD+uFD):(s>uJ?0.:uSD+uFD);}
+vec3 loc(int k,vec3 P){vec2 u=k==0?vec2(0,1):k==1?vec2(1,0):k==2?vec2(0,-1):vec2(-1,0);return vec3(P.y,P.x*u.y-P.z*u.x,uW*.5-(P.x*u.x+P.z*u.y));}
+vec4 full(vec3 P){for(int k=3;k>=0;k--){vec3 l=loc(k,P);if(l.z<-.02||l.z>uZ||abs(l.y)>uW*.5+.02)continue;float s=sd(k,l.x,l.y),D=dF(s);if(l.z>=D)continue;if(uMf==1){if(l.z<uSD&&(uCut==1||s>uJ))return vec4(wood(P.zyx+9.,uIns,uKi),uKi>1.5?.32:uKi>.5?.18:.55);return vec4(.006,.005,.01,.95);}return vec4(wood(P,uIns,uKi),uKi>1.5?.3:.15);}return vec4(wood(P,uBase,uKb),uKb>.5?.2:.55);}
+float dep(int k,vec3 l){return uStg==2?dM(sd(0,l.x+uCtr.x,uCtr.y-l.y)):dF(sd(k,l.x,l.y));}
+vec4 carve(vec3 P,vec3 rd){gOver=false;int k=-1;vec3 l;
+ if(uStg==2){l=vec3(P.y,P.x,uHalf.z-P.z);k=0;if(l.z>=dep(0,l)-.004)return vec4(wood(P.zyx+9.,uIns,uKi),.55);}
+ else{for(int i=0;i<4&&uStg==1;i++){vec3 c=loc(i,P);if(c.z<uZ&&c.z<dep(i,c)-.004&&c.z>-.02&&abs(c.y)<=uW*.5+.02){k=i;l=c;break;}}if(k<0){vec3 o=wood(P,uBase,uKb);if(uStg==0)for(int i=0;i<4;i++){vec3 c=loc(i,P);if(abs(c.z)<.02&&abs(sd(i,c.x,c.y))<.16)o*=.12;}return vec4(o,.55);}}
+ vec3 d=uStg==2?vec3(rd.y,rd.x,-rd.z):loc(k,P+rd)-loc(k,P);float mx=(uStg==2?uSD+uFD:uZ),hy=uStg==2?uHalf.y:uCtr.z,hq=uStg==2?uHalf.x:uW*.5,st=mx/28./max(abs(d.z),.25);st=min(st,.6);vec3 a=l,b=l;bool hit=false;
+ for(int i=0;i<150;i++){b=a+d*st;if(b.z<-.05||abs(b.x)>hy+.01||abs(b.y)>hq+.01){discard;}if(b.z>=dep(k,b)){hit=true;break;}a=b;}
+ if(!hit)discard;for(int i=0;i<7;i++){vec3 m=(a+b)*.5;if(m.z>=dep(k,m))b=m;else a=m;}
+ float h=.12;vec2 g;if(uStg==2)g=-vec2(sd(0,b.x+h+uCtr.x,uCtr.y-b.y)-sd(0,b.x-h+uCtr.x,uCtr.y-b.y),sd(0,b.x+uCtr.x,uCtr.y-b.y-h)-sd(0,b.x+uCtr.x,uCtr.y-b.y+h));else g=vec2(sd(k,b.x+h,b.y)-sd(k,b.x-h,b.y),sd(k,b.x,b.y+h)-sd(k,b.x,b.y-h));
+ bool fl=b.z>mx-.04;vec3 n=fl?vec3(0,0,-1):normalize(vec3(normalize(g+1e-5),uCut==1?-uTa:-.001));
+ if(uStg==2)gN=vec3(n.y,n.x,-n.z);else{vec2 u=k==0?vec2(0,1):k==1?vec2(1,0):k==2?vec2(0,-1):vec2(-1,0);gN=vec3(n.y*u.y-n.z*u.x,n.x,-n.y*u.x-n.z*u.y);}gOver=true;
+ vec3 Q=P+rd*length(b-l);float ao=1.-.45*b.z/mx;return vec4((uStg==2?wood(Q.zyx+9.,uIns,uKi):wood(Q,uBase,uKb))*ao,.7);}`;
+function init3(){try{ren=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});if(!ren.capabilities.isWebGL2)throw 0}catch(e){ren=null;$('wait').textContent='La vue 3D ne peut pas s’afficher sur cet appareil. Les vues Coupe et G-code fonctionnent.';return}
+ ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.outputEncoding=THREE.sRGBEncoding;$('wait').remove();$('box').prepend(ren.domElement);ren.domElement.setAttribute('role','img');ren.domElement.setAttribute('aria-label','Pièce en 3D, à faire pivoter avec le doigt ou la souris');
+ sc=new THREE.Scene();cam=new THREE.PerspectiveCamera(30,1,1,9000);sc.add(new THREE.HemisphereLight(0xffffff,0x6a6a80,.62));let l=new THREE.DirectionalLight(0xfff3e4,.78);l.position.set(-.8,1.1,.7);sc.add(l);l=new THREE.DirectionalLight(0xe6eeff,.2);l.position.set(1,.4,-.6);sc.add(l);
+ const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,10,64,64,64);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(.6,'rgba(0,0,0,.24)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,128,128);
+ shadow=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));shadow.rotation.x=-PI/2;sc.add(shadow);
+ U={};for(const k of['uT0','uT1','uT2','uT3'])U[k]={value:null};for(const k of['uW','uZ','uSD','uFD','uTa','uE','uJ','uScale','uKb','uKi','uCut','uMf','uStg'])U[k]={value:0};U.uG={value:new THREE.Vector4()};U.uHas={value:new THREE.Vector4()};U.uCtr={value:new THREE.Vector4()};U.uHalf={value:new THREE.Vector3()};U.uBase={value:new THREE.Color()};U.uIns={value:new THREE.Color()};
+ mtl=new THREE.MeshStandardMaterial({roughness:.55,side:THREE.DoubleSide});mtl.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader='varying vec3 vP;varying vec3 vCam;varying mat3 vNM;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vCam=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;vNM=normalMatrix;');
+  s.fragmentShader=GL+'\n'+s.fragmentShader.replace('#include <map_fragment>','vec4 mm;gOver=false;if(uStg==3){vec3 dx=dFdx(vP)*.25,dy=dFdy(vP)*.25;mm=(full(vP+dx+dy)+full(vP-dx+dy)+full(vP+dx-dy)+full(vP-dx-dy))*.25;}else mm=carve(vP,normalize(vP-vCam));diffuseColor.rgb=mm.rgb;gRough=mm.a;').replace('#include <roughnessmap_fragment>','float roughnessFactor=gRough;').replace('#include <normal_fragment_maps>','if(gOver)normal=normalize(vNM*gN);')};
+ grp=new THREE.Group();sc.add(grp);ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enablePan=false;ctl.addEventListener('change',()=>dirty=true);ctl.addEventListener('start',()=>ctl.moved=true);
+ const ro=new ResizeObserver(()=>{const b=$('box');if(!b.clientWidth||!b.clientHeight)return;ren.setSize(b.clientWidth,b.clientHeight);cam.aspect=b.clientWidth/b.clientHeight;cam.updateProjectionMatrix();if(!ctl.moved)look();dirty=true});ro.observe($('box'));
+ (function loop(){requestAnimationFrame(loop);if(view!='3d')return;if(spin&&grp.children[0]){grp.children[0].rotation.y+=.012;dirty=true}ctl.update();if(dirty){dirty=false;ren.render(sc,cam)}})()}
+const texs=new Map();
+function tex(F){if(texs.has(F.id))return texs.get(F.id);const d=new Uint16Array(F.sd.length),fa=new Float32Array(1),ua=new Uint32Array(fa.buffer);for(let i=0;i<d.length;i++){fa[0]=clamp(F.sd[i],-60,60);const x=ua[0],s=(x>>16)&0x8000,e=((x>>23)&255)-112;d[i]=e<=0?s:s|(e<<10)|((x>>13)&1023)}
+ const t=new THREE.DataTexture(d,F.w,F.h,THREE.RedFormat,THREE.HalfFloatType);t.internalFormat='R16F';t.minFilter=t.magFilter=THREE.LinearFilter;t.unpackAlignment=2;t.needsUpdate=true;texs.set(F.id,t);if(texs.size>10){const k=texs.keys().next().value;texs.get(k).dispose();texs.delete(k)}return t}
+const lay=()=>S.L>S.W*1.5&&!(stg==2);
+const plank=()=>{const F=M.F[S.face]||M.F[M.used[0]];if(!F)return null;const m=6,b=F.box;return{F,y0:b.y0-m,y1:b.y1+m,q0:b.q0-m,q1:b.q1+m,cy:(b.y0+b.y1)/2,cq:(b.q0+b.q1)/2,th:Math.ceil(M.P.SD+M.P.FD+8)}};
+function look(a){if(!ren)return;if(a)ang=a;const pl=stg==2&&plank(),A=pl?pl.y1-pl.y0:S.L,W=pl?pl.q1-pl.q0:S.W*1.2,f=Math.tan(cam.fov*PI/360),L=lay()||pl,h=pl?pl.th/2:L?S.W/2:S.L/2;let d,az=ang[0],el=ang[1];if(pl){d=Math.max(A*.58/(f*cam.aspect),W*.62/f)+W/2;az=ang[0]*.6;el=1.0}else if(ang[2]){d=W*.75/(f*Math.min(1,cam.aspect))+S.L/2;az=L?PI/2-.12:0;if(!L)el=1.45}else d=L?Math.max(A*.56/(f*cam.aspect),W*.85/f)+W/2:Math.hypot(S.L,W)*.58/Math.sin(Math.atan(f*Math.min(1,cam.aspect)));
+ ctl.target.set(0,h,0);cam.position.set(d*Math.sin(az)*Math.cos(el),h+d*Math.sin(el),d*Math.cos(az)*Math.cos(el));cam.near=d/60;cam.far=d*20;ctl.minDistance=W*.4;ctl.maxDistance=d*4;cam.updateProjectionMatrix();ctl.update();dirty=true}
+function geom(T){const n=4,a=S.W/2,Rc=a*Math.SQRT2,seg=216,b=M.b,pos=[],nor=[],idx=[],pr=(n,a,f)=>{const w=2*PI/n,q=f-w*Math.round(f/w);return a/Math.cos(q)},rows=T==0?[[Rc,-S.L/2],[Rc,S.L/2]]:M.prof.map(p=>[Rc+(p[0]-Rc)*T,p[1]]),f0=PI/4,v=(x,y,z,a,b,c)=>{pos.push(x,y,z);nor.push(a,b,c);return pos.length/3-1};
+ for(let j=0;j<seg;j++){const A=f0+2*PI*j/seg,B=f0+2*PI*(j+1)/seg,m=(A+B)/2,fn=PI/2*Math.round(m/(PI/2));let last=null;
+  rows.forEach((p,i)=>{const q0=rows[Math.max(0,i-1)],q1=rows[Math.min(rows.length-1,i+1)],sl=(q1[0]-q0[0])/(q1[1]-q0[1]),flat=pr(n,a,m)<p[0],cur=[A,B].map(f=>{const r=Math.max(b+.05,Math.min(p[0],pr(n,a,f))),nf=flat?fn:f,s=flat?0:sl,l=Math.hypot(1,s);return v(r*Math.sin(f),p[1],r*Math.cos(f),Math.sin(nf)/l,-s/l,Math.cos(nf)/l)});if(last)idx.push(last[0],last[1],cur[0],last[1],cur[1],cur[0]);last=cur});
+  for(const e of[0,rows.length-1]){const y=rows[e][1],s=e?1:-1,R=f=>Math.max(b+.05,Math.min(rows[e][0],pr(n,a,f))),q=[v(b*Math.sin(A),y,b*Math.cos(A),0,s,0),v(b*Math.sin(B),y,b*Math.cos(B),0,s,0),v(R(A)*Math.sin(A),y,R(A)*Math.cos(A),0,s,0),v(R(B)*Math.sin(B),y,R(B)*Math.cos(B),0,s,0)];if(s>0)idx.push(q[0],q[2],q[3],q[0],q[3],q[1]);else idx.push(q[0],q[3],q[2],q[0],q[1],q[3])}
+  if(b>0){const y0=rows[0][1],y1=rows[rows.length-1][1],q=[[A,y0],[B,y0],[A,y1],[B,y1]].map(([f,y])=>v(b*Math.sin(f),y,b*Math.cos(f),-Math.sin(f),0,-Math.cos(f)));idx.push(q[0],q[2],q[1],q[1],q[2],q[3])}}
+ const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));G.setIndex(idx);return G}
+function draw3(){if(!ren)return;const lin=h=>new THREE.Color(h).convertSRGBToLinear(),P=M.P,pl=stg==2&&plank(),V=k=>U[k];M.F.forEach((F,i)=>{const G=pl?(i==0?pl.F:null):F;V('uT'+i).value=G?tex(G):null;V('uHas').value.setComponent(i,G?1:0)});const F=pl?pl.F:M.F[M.used[0]];if(F)V('uG').value.set(F.y0,F.q0,1/(F.w*F.px),1/(F.h*F.px));
+ Object.entries({uW:S.W,uZ:P.Z,uSD:P.SD,uFD:P.FD,uTa:P.ta,uE:P.e,uJ:P.jeu,uScale:clamp(26/S.W,.35,1.3),uKb:mat(S.base)[2],uKi:mat(S.ins)[2],uCut:P.cut=='v'?1:0,uMf:S.mode=='mf'?1:0,uStg:pl?2:stg==2?1:stg}).forEach(([k,v])=>V(k).value=v);V('uBase').value.copy(lin(mat(S.base)[1]));V('uIns').value.copy(lin(mat(S.ins)[1]));V('uCtr').value.set(pl?pl.cy:0,pl?pl.cq:0,S.L/2,0);
+ let r=0;if(grp.children[0]){r=grp.children[0].rotation.y;grp.children[0].geometry.dispose();grp.clear()}let G;if(pl){const w=pl.q1-pl.q0,l=pl.y1-pl.y0;V('uHalf').value.set(w/2,l/2,pl.th/2);G=new THREE.BoxGeometry(w,l,pl.th)}else G=geom(stg==3?turn/100:0);const m=new THREE.Mesh(G,mtl);m.rotation.y=pl?0:r;grp.add(m);
+ const L=lay();grp.rotation.set(pl?-PI/2:0,0,pl?-PI/2:L?-PI/2:0);if(pl){grp.rotation.set(0,0,0);grp.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0,0,1),new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0)))}
+ grp.position.y=pl?pl.th/2:L?S.W/2:S.L/2;shadow.position.y=pl?-.3:L?S.W/2-(stg==3&&turn==100?S.D/2:S.W/2)-.3:-.3;if(pl)shadow.scale.set((pl.y1-pl.y0)*1.3,(pl.q1-pl.q0)*1.6,1);else if(L)shadow.scale.set(S.L*1.2,S.W*2.8,1);else shadow.scale.set(S.W*2,S.W*2,1);if(!ctl.moved)look();dirty=true}
+
+/* Vue en coupe */
+let yc=null;
+function draw2(){const v=$('v2'),keep=v.scrollTop;if(yc===null||Math.abs(yc)>S.L/2)yc=M.ck.yv??(M.used.length?(M.F[M.used[0]].box.y0+M.F[M.used[0]].box.y1)/2:0);
+ v.innerHTML=`<p>Coupe en travers. La partie grisée est enlevée au tour${S.mode=='mf'?', le vide est en noir bordé de rouge':''}.</p><canvas class="sq" id="cq" width="760" height="760" role="img" aria-label="Coupe en travers de la pièce"></canvas><p><label for="ycr" style="color:inherit">Endroit de la coupe : <output id="yco"></output> depuis le bout gauche</label></p><input type="range" id="ycr" min="${-S.L/2}" max="${S.L/2}" step="0.25" value="${yc}" style="display:block;max-width:980px;margin:0 auto">`;
+ const pt=(t,c)=>{const p=document.createElement('p');p.textContent=t;v.append(p,c)};if(M.used.length){const F=M.F[S.face]||M.F[M.used[0]],fi=M.F[S.face]?S.face:M.used[0];pt(`${S.mode=='mf'?'Femelle : face':'Face'} ${fi+1} gravée, plus c’est foncé, plus c’est profond.`,depthMap(F,0));if(S.mode=='mf')pt('Mâle : gravé en miroir dans l’autre bois.',depthMap(F,1));pt('Résultat déroulé après tournage : un tour complet.',unroll())}
+ const q=()=>{$('yco').textContent=fr(yc+S.L/2)+' mm';section()};$('ycr').oninput=e=>{yc=+e.target.value;q()};q();v.scrollTop=keep}
+function section(){const c=$('cq'),x=c.getContext('2d'),n=c.width,k=S.W*1.1/n,I=x.createImageData(n,n),R=M.R(yc),C=[rgb(mat(S.base)[1]),rgb(mat(S.ins)[1]),[8,6,14]],id=new Uint8Array(n*n);
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const X=(i+.5-n/2)*k,Z=-(j+.5-n/2)*k;if(Math.abs(X)>S.W/2||Math.abs(Z)>S.W/2)continue;const r=Math.hypot(X,Z),o=(j*n+i)*4;if(r<M.b){I.data[o+3]=0;id[j*n+i]=9;continue}const m=at(X,yc,Z),q=C[m],d=r>R?.42:1;id[j*n+i]=m+1;for(let a=0;a<3;a++)I.data[o+a]=q[a]*d+(1-d)*70;I.data[o+3]=r>R?150:255}
+ for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){const o=j*n+i;if(id[o]==3&&(id[o-1]!=3||id[o+1]!=3||id[o-n]!=3||id[o+n]!=3)){I.data.set([255,70,60,255],o*4);I.data.set([255,70,60,255],(o+1)*4);I.data.set([255,70,60,255],(o+n)*4)}}
+ x.putImageData(I,0,0);x.strokeStyle='#fff';x.lineWidth=2.5;x.beginPath();x.arc(n/2,n/2,R/k,0,7);x.stroke();if(M.b>0){x.beginPath();x.arc(n/2,n/2,M.b/k,0,7);x.stroke()}x.fillStyle='#fff';x.strokeStyle='#10182b';x.lineWidth=6;x.lineJoin='round';x.font='600 24px Barlow, sans-serif';x.textAlign='center';const tt=(t,y)=>{x.strokeText(t,n/2,y);x.fillText(t,n/2,y)};tt(`Ø ${fr(2*R)} mm`,M.b>0?n/2-6:n/2+6);if(M.b>0)tt(`perçage Ø ${fr(2*M.b)} mm`,n/2+26)}
+function depthMap(F,ml){const pl=plank(),B=ml?pl:{y0:-S.L/2,y1:S.L/2,q0:-S.W/2,q1:S.W/2},w=900,h=Math.round(clamp(w*(B.q1-B.q0)/(B.y1-B.y0),60,900)),c=document.createElement('canvas');c.className='fl';c.width=w;c.height=h;const x=c.getContext('2d'),I=x.createImageData(w,h),q=rgb(mat(ml?S.ins:S.base)[1]),P=M.P,mx=ml?P.SD+P.FD:P.Z;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const y=B.y0+(i+.5)/w*(B.y1-B.y0),v=(j+.5)/h,t=ml?B.q1-v*(B.q1-B.q0):B.q0+v*(B.q1-B.q0),d=(ml?CNC.male:CNC.female)(P,CNC.sample(F,y,t))/mx,o=(j*w+i)*4,k=1-.78*d;for(let a=0;a<3;a++)I.data[o+a]=q[a]*k;I.data[o+3]=255}x.putImageData(I,0,0);return c}
+function unroll(){const w=900,h=Math.round(clamp(w*PI*S.D/S.L,120,900)),c=document.createElement('canvas');c.className='fl';c.width=w;c.height=h;const x=c.getContext('2d'),I=x.createImageData(w,h),C=[rgb(mat(S.base)[1]),rgb(mat(S.ins)[1]),[8,6,14]];for(let i=0;i<w;i++){const y=(i+.5)/w*S.L-S.L/2,R=M.R(y);for(let j=0;j<h;j++){const f=(j+.5)/h*2*PI-PI/4,r=Math.min(R,S.W/2/Math.cos(f-PI/2*Math.round(f/(PI/2)))),q=C[at(r*Math.sin(f),y,r*Math.cos(f))],o=(j*w+i)*4;I.data[o]=q[0];I.data[o+1]=q[1];I.data[o+2]=q[2];I.data[o+3]=255}}x.putImageData(I,0,0);return c}
+
+/* G-code */
+let files=[];
+const vmin=()=>2*(S.mode=='mf'?Math.max(M.P.Z,M.P.SD+M.P.FD):M.P.Z)*M.P.ta;
+function drawG(){const v=$('vg');if(!M.used.length){v.innerHTML='<p>Ajoutez un texte, un motif ou une image pour obtenir un G-code.</p>';return}v.innerHTML='<p>Calcul des trajectoires…</p>';setTimeout(()=>{if(view!='g')return;const fi=M.F[S.face]?S.face:M.used[0],F=M.F[fi],P=M.P,T={r:S.dia/2,pasV:S.pasV,pasZ:S.pasZ,reco:.4},pl=plank(),mx=S.mode=='mf'?Math.max(P.Z,P.SD+P.FD):P.Z;files=[];
+ const add=(part,ops,mir,o)=>ops.forEach((op,i)=>{const tn=op.tool=='v'?`fraise en V ${S.va} degres, Ø ${fr(Math.ceil(vmin()*10)/10)} mm ou plus`:`fraise cylindrique Ø ${fr(S.dia)} mm`,zm=Math.max(...op.lines.map(l=>l.z)),ok=p=>(mir?CNC.male:CNC.female)(P,CNC.sample(F,p[0],p[1])),g=CNC.gcode(op.lines,{...o,mir,ok,safe:S.safe,S:S.S,F:S.F,Fz:S.Fz,link:op.tool=='v'?.8:.01,sort:op.lines.length<4000,head:[`${part}, face ${fi+1}, outil ${i+1} sur ${ops.length}`,tn,`Profondeur maximale ${zm.toFixed(2)} mm`,'X = longueur, Y = travers, Z0 = dessus du bois',mir?'Origine X0 Y0 = centre de la planche male':'Origine X0 Y0 = centre de la face','A verifier dans votre logiciel et a vide avant usinage']});files.push({part,op,mir,o,g,zm,name:`${mir?'male':S.mode=='mf'?'femelle':'gravure'}-face${fi+1}-${i+1}-${op.tool=='v'?'fraise-V'+S.va:'fraise-D'+String(S.dia).replace('.','_')}.nc`,tn})});
+ add(S.mode=='mf'?'Femelle':'Gravure',CNC.pathsFemale(F,P,T),false,{cy:0,cq:0});if(S.mode=='mf')add('Mâle',CNC.pathsMale(F,P,T,pl),true,{cy:pl.cy,cq:pl.cq});
+ const same=M.used.filter(i=>M.F[i]===F).map(i=>i+1),long=mx>4*S.dia;
+ v.innerHTML=`<p><b>Fraises à utiliser</b></p><table><tbody>${files.some(f=>f.op.tool=='d')?`<tr><td style="white-space:nowrap">Cylindrique</td><td>Ø ${fr(S.dia)} mm, 2 dents, hauteur utile ${fr(mx+1)} mm au moins. ${S.cut=='v'?'Elle vide les fonds plats avant la fraise en V.':'Elle fait toute la gravure.'}${long?' Longue pour son diamètre : passes fines et avance réduite.':''}</td></tr>`:''}${S.cut=='v'?`<tr><td style="white-space:nowrap">En V</td><td>${S.va}° d’angle total, pointe la plus fine possible, Ø ${fr(Math.ceil(vmin()*10)/10)} mm au moins et hauteur utile ${fr(mx+1)} mm.${S.mode=='mf'?' La même fraise pour la femelle et le mâle.':''}</td></tr>`:''}</tbody></table>
+ <p>Fichiers pour la face ${fi+1}${same.length>1?`, valables aussi pour ${same.length>2?'les faces':'la face'} ${same.filter(i=>i!=fi+1).join(', ')}`:''}. Un fichier par fraise, à lancer dans l’ordre.${S.mode=='mf'?` Planche mâle : ${Math.ceil(pl.y1-pl.y0)} × ${Math.ceil(pl.q1-pl.q0)} mm, ${pl.th} mm d’épaisseur au moins, une par face gravée.`:''}</p>
+ ${files.map((f,i)=>`<div class="file"><div><b>${i+1}. ${f.part}, ${f.op.tool=='v'?'fraise en V':'fraise cylindrique'}</b><br>${f.name}<br>profondeur ${fr(f.zm,2)} mm, environ ${Math.max(1,Math.ceil(f.g.min))} min</div><div class="row"><button data-s="${i}">Voir</button><button data-d="${i}">Télécharger</button></div></div>`).join('')}<div id="prev"></div>
+ <p>Format : G-code simple en millimètres (G0, G1, M3, M5), compris par GRBL, Mach3, LinuxCNC et la plupart des commandes. Ouvrez d’abord chaque fichier dans votre simulateur, puis faites un passage à vide au-dessus du bois. Il n’a pas été essayé sur une vraie machine.</p>`;prev(0)},30)}
+$('vg').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s)prev(+b.dataset.s,1);if(b.dataset.d){const f=files[+b.dataset.d];save(f.name,new Blob([f.g.txt],{type:'text/plain'}))}};
+function prev(i,sc){const f=files[i];if(!f)return;const B=f.mir?plank():{y0:-S.L/2,y1:S.L/2,q0:-S.W/2,q1:S.W/2},m=3,w=960,k=w/(B.y1-B.y0+2*m),h=Math.round((B.q1-B.q0+2*m)*k),c=document.createElement('canvas');c.className='fl';c.width=w;c.height=h;c.setAttribute('role','img');c.setAttribute('aria-label','Trajectoires de la fraise');const x=c.getContext('2d');x.fillStyle='#0e1628';x.fillRect(0,0,w,h);x.strokeStyle='#ffffff70';x.strokeRect(m*k,m*k,w-2*m*k,h-2*m*k);x.lineWidth=1;const X=p=>(p[0]-B.y0+m)*k,Y=p=>(f.mir?B.q1-p[1]+m:p[1]-B.q0+m)*k;for(const l of f.op.lines){const t=l.z/f.zm;x.strokeStyle=`hsl(${190-150*t} 85% ${72-14*t}%)`;x.beginPath();l.p.forEach((p,i)=>i?x.lineTo(X(p),Y(p)):x.moveTo(X(p),Y(p)));x.stroke()}
+ const d=$('prev');d.innerHTML=`<p>Trajectoires du fichier ${i+1}, vues de dessus : bleu en surface, jaune au plus profond.</p>`;d.append(c);if(sc)d.scrollIntoView({block:'nearest'})}
+function save(n,b){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
+
+/* Interface */
+const say=t=>$('msg').textContent=t;
+function push(){const j=JSON.stringify(S);if(undo[undo.length-1]!=j){undo.push(j);if(undo.length>30)undo.shift()}}
+const set=f=>{push();f();render()},cu=()=>S.items[S.cur];
+const btns=(id,list,on,html,fn)=>{$(id).innerHTML=list.map(k=>`<button data-k="${k}" aria-pressed="${!!on(k)}">${html(k)}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(b){fn(b.dataset.k);const n=$(id).querySelector(`[data-k="${b.dataset.k}"]`);if(n)n.focus({preventScroll:true})}}};
+const opts=(cur,g,free)=>[['Bois',0],['Résines',1],['Métaux',2]].filter(x=>g.includes(x[1])).map(([n,i])=>`<optgroup label="${n}">${Object.keys(MT).filter(k=>MT[k][2]==i&&!/^Placage/.test(MT[k][0])).map(k=>`<option value="${k}"${k==cur?' selected':''}>${MT[k][0]}</option>`).join('')}${free&&i==1?`<option value="free"${cur[0]=='#'?' selected':''}>Couleur libre</option>`:''}</optgroup>`).join('');
+const esc=t=>t.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const nameOf=q=>q.k=='txt'?`« ${q.t.slice(0,12)||'vide'} »`:q.k=='mot'?SH[q.shape][0]:'Image';
+function ui(){const v=(k,x)=>{if(document.activeElement!=$(k))$(k).value=x},q=cu(),mf=S.mode=='mf';$('ttl').textContent=mf?'Mâle-femelle':'CNC résine';document.title=mf?'Insertion mâle-femelle CNC':'Insertion droite CNC';
+ for(const k of['W','L','bore','Z','SD','dia','jeu','FD','S','F','Fz','safe','pasZ','pasV'])v(k,S[k]);$('base').innerHTML=opts(S.base,[0]);$('insl').textContent=mf?'Bois du mâle':'Résine coulée';$('ins').innerHTML=mf?opts(S.ins,[0]):opts(S.ins,[1],1);$('insc').hidden=S.ins[0]!='#';if(S.ins[0]=='#')$('insc').value=S.ins;
+ btns('its',S.items.map((_,i)=>i),i=>i==S.cur,i=>esc(nameOf(S.items[i])),i=>{S.cur=+i;if(cu().f.length)S.face=cu().f[0];render()});$('ied').hidden=!q;for(const k of['aT','aM','aI'])$(k).hidden=S.items.length>=8;
+ if(q){$('eT').hidden=q.k!='txt';$('eM').hidden=q.k!='mot';$('eI').hidden=q.k!='img';v('txt',q.t);$('font').innerHTML=Object.keys(FT).map(k=>`<option value="${k}"${k==q.font?' selected':''}>${FN[k]||k}</option>`).join('');$('shape').innerHTML=Object.keys(SH).map(k=>`<option value="${k}"${k==q.shape?' selected':''}>${SH[k][0]}</option>`).join('');
+  $('thr').value=q.thr;$('thro').textContent=q.thr+' %';$('inv').checked=q.inv;btns('fcs',[0,1,2,3],k=>q.f.includes(k),k=>k+1,k=>set(()=>{k=+k;q.f=q.f.includes(k)?q.f.filter(x=>x!=k):[...q.f,k].sort();if(q.f.includes(k))S.face=k}));
+  $('size').max=Math.ceil(Math.max(S.W,q.rot%180?S.L:S.W));$('size').value=q.size;$('sizeo').textContent=fr(q.size)+' mm';$('py').min=-S.L/2;$('py').max=S.L/2;$('py').value=q.py;$('pyo').textContent=fr(q.py)+' mm';$('pq').min=-S.W/2;$('pq').max=S.W/2;$('pq').value=q.pq;$('pqo').textContent=fr(q.pq)+' mm';$('rot').value=q.rot;$('roto').textContent=q.rot+'°'}
+ btns('cuts',['d','v'],k=>k==S.cut,k=>k=='v'?(mf?'En biais, fraise en V':'Fraise en V'):(mf?'Droite, fraise cylindrique':'Droite, fraise cylindrique'),k=>set(()=>S.cut=k));
+ $('cutn').textContent=mf?(S.cut=='v'?'Les flancs en biais se coincent l’un dans l’autre : le bord est net même si le vide au fond varie un peu.':'Les flancs droits demandent une grande précision : le jeu forme un trait visible tout autour du mâle.'):(S.cut=='v'?'Le trait se rétrécit en profondeur. Bon pour les lettres fines et les angles vifs.':'Le motif garde la même largeur à toutes les profondeurs. Les angles rentrants prennent le rayon de la fraise.');
+ $('Zl').textContent=mf?'Profondeur de la femelle, mm':'Profondeur de gravure, mm';$('dial').textContent=S.cut=='v'?'Fraise d’ébauche, Ø mm':'Fraise cylindrique, Ø mm';$('va').innerHTML=VA.map(a=>`<option${a==S.va?' selected':''} value="${a}">${a}°</option>`).join('');$('comp').checked=S.comp;
+ for(const e of $('panel').querySelectorAll('[data-m],[data-c]'))e.hidden=(e.dataset.m&&e.dataset.m!=S.mode)||(e.dataset.c&&e.dataset.c!=S.cut);
+ $('D').max=Math.ceil(S.W*1.42);$('D').value=S.D;$('Do').textContent=fr(S.D)+' mm';btns('forms',Object.keys(FO),k=>k==S.form,k=>FO[k][0],k=>set(()=>S.form=k));
+ btns('stg',mf?[0,1,2,3]:[0,1,3],k=>k==stg,k=>['Dessin','Femelle gravée','Mâle','Collé'][k].replace(mf?'\0':'Femelle gravée','Gravé').replace(mf?'\0':'Collé','Résine coulée'),k=>{stg=+k;if(ctl)ctl.moved=false;render()});
+ $('trnb').style.visibility=stg==3?'':'hidden';$('trnl').textContent=turn==0?'Avant tournage':turn==100?'Pièce tournée':`Tournage ${turn} %`;
+ $('other').innerHTML=mf?'Vous préférez couler de la résine ? <a href="cnc.html#droite">Insertion droite CNC</a>':'Vous préférez deux bois emboîtés ? <a href="cnc.html#male-femelle">Insertion mâle-femelle CNC</a>'}
+function advice(){const{tmax:t,qmax:q,b}=M;let sd=Math.ceil((t+2)*2)/2,why=`Le tour enlève jusqu’à ${fr(t)} mm au bord du motif. Je garde 2 mm de réserve dessous.`;if(S.mode=='mf'&&b>q){const n=Math.ceil((S.W/2-Math.sqrt(b*b-q*q)+.3)*10)/10;if(n>=t+.8&&n<=t+9){sd=n;why='Le mâle va jusqu’au perçage : le vide disparaît avec lui.'}}return{Z:S.mode=='mf'?+(sd+.8).toFixed(1):sd,SD:sd,why}}
+function info(){const c=M.ck,w=[],P=M.P,V=$('verdict'),pc=c.motif?c.vu/c.motif*100:0;let k='ok',m='';
+ if(!M.used.length){k='mid';m='Aucun motif gravé pour l’instant.'}
+ else if(S.mode=='mf'){if(c.surf>0){k='bad';m='Vide visible en surface : le mâle n’est pas assez enfoncé pour ce diamètre.'}else if(!c.vide)m='Aucun vide : le mâle remplit toute la gravure.';else if(c.trou==c.vide)m='Vide dans le perçage : il disparaît, c’est l’idéal.';else if(c.ouvre>0||c.trou>0){k=c.mur<1.5?'bad':'mid';m=`Le perçage ouvre une partie du vide : une fente se verra à l’intérieur. Il reste ${fr(c.mur)} mm de bois au-dessus.`}else if(c.mur<1.45){k='bad';m=`Vide caché, mais il ne reste que ${fr(c.mur)} mm de bois au-dessus : trop fragile.`}else m=`Vide caché dans la paroi, sous ${fr(c.mur)} mm de bois.`}
+ else{m=pc>99?'Tout le motif apparaît après le tournage.':pc>=95?`${fr(pc,0)} % du motif apparaît après le tournage.`:'';if(!m){k=pc<80?'bad':'mid';m=`Seulement ${fr(pc,0)} % du motif apparaît : gravez plus profond ou enlevez moins de bois.`}}
+ V.textContent=m;V.className=k;$('stat').textContent=M.used.length?`Le tour enlève de ${fr(M.t0)} à ${fr(M.tmax)} mm sur le motif. ${S.mode=='mf'?`Femelle ${fr(P.Z)} mm, mâle enfoncé de ${fr(P.SD)} mm, vide de ${fr(P.Z-P.SD)} mm.`:`Gravure de ${fr(P.Z)} mm.`}`:'';
+ if(S.mode=='mf'&&M.used.length&&pc<95)w.push(`${fr(pc,0)} % du motif seulement reste visible.`);if(S.mode=='mf'&&S.SD>S.Z)w.push('Le mâle ne peut pas s’enfoncer plus que la profondeur de la femelle.');if(S.mode=='mf'&&S.cut=='v'&&P.Z-P.SD<.3)w.push('Laissez au moins 0,3 mm de vide au fond, sinon le mâle touche avant de se coincer sur les flancs.');
+ if(S.mode=='mf'&&S.cut=='d'&&S.jeu>0&&M.used.length)w.push(`Un joint de ${fr(S.jeu,2)} mm se voit autour du mâle : remplissez-le de colle teintée ou de résine.`);
+ if(S.cut=='d'&&M.lost>.04)w.push(`La fraise de ${fr(S.dia)} mm est trop grosse : ${fr(M.lost*100,0)} % du motif est perdu dans les traits fins.`);if(c.hors)w.push('Le motif dépasse de la face.');if(S.D>S.W+.01)w.push('Le diamètre dépasse le côté : il restera des méplats.');
+ if(M.b>0&&M.used.length&&S.mode=='res'&&c.bois<0)w.push('La gravure traverse jusqu’au perçage : percez après la coulée.');if(M.b>0&&S.D/2-M.b<2)w.push(`La paroi ne fait que ${fr(S.D/2-M.b)} mm.`);
+ if(M.used.length>1&&M.used.some(i=>M.F[i]&&M.F[(i+1)%4])&&M.qmax+P.Z>S.W/2+P.e)w.push('Les gravures de deux faces voisines se touchent : gravez et collez une face avant de passer à la suivante.');
+ if(S.bore/2>S.D/2-.3)w.push('Le perçage est plus grand que la pièce.');$('warn').textContent=w.join(' ');const a=advice();$('auton').textContent=M.used.length?`${a.why} Proposition : ${S.mode=='mf'?`femelle ${fr(a.Z)} mm, mâle ${fr(a.SD)} mm.`:`${fr(a.Z)} mm.`}`:''}
+let raf=0;
+function render(){if(S.face==null||!(S.face>=0&&S.face<4))S.face=0;const q=cu();if(q&&q.f.length&&!q.f.includes(S.face))S.face=q.f[0];ui();cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{M=build();info();if(view=='3d')draw3();else if(view=='2d')draw2();else drawG();try{localStorage.setItem('cnc-now-'+mode,JSON.stringify(S))}catch(e){}})}
+function show(v){view=v;$('v3').hidden=v!='3d';$('v2').hidden=v!='2d';$('vg').hidden=v!='g';for(const b of $('tabs').querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v==v);render()}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='un'){if(undo.length){S=JSON.parse(undo.pop());render()}}else show(b.dataset.v)};
+$('cam').onclick=e=>{const b=e.target.closest('button');if(!b||!ren)return;const c=b.dataset.c;if(c=='s'){spin=!spin;b.setAttribute('aria-pressed',spin)}else if(c=='p'){ren.render(sc,cam);ren.domElement.toBlob(x=>save('insertion-cnc.png',x))}else{ctl.moved=false;if(grp.children[0])grp.children[0].rotation.y=0;look({q:[.35,.42],f:[0,.05],t:[0,.12,1]}[c])}};
+$('trn').oninput=e=>{turn=+e.target.value;ui();draw3()};
+const num=(k,a,b,f)=>$(k).addEventListener('change',e=>{const v=parseFloat(String(e.target.value).replace(',','.'));e.target.blur();if(isFinite(v))set(()=>f(clamp(v,a,b)));else render()});
+num('W',10,200,v=>{const k=S.D/S.W;S.W=v;S.D=Math.max(4,Math.round(v*k*2)/2);yc=null;if(ctl)ctl.moved=false});num('L',20,400,v=>{S.L=v;yc=null;if(ctl)ctl.moved=false});for(const[k,a,b]of[['bore',0,180],['Z',.5,80],['SD',.3,80],['FD',.5,20],['dia',.4,20],['jeu',0,1],['S',1000,60000],['F',20,10000],['Fz',10,3000],['safe',2,50],['pasZ',.1,10],['pasV',.1,3]])num(k,a,b,v=>S[k]=v);
+let tm=0;const rng=(k,f)=>{$(k).addEventListener('pointerdown',push);$(k).addEventListener('keydown',push);$(k).addEventListener('input',e=>{f(+e.target.value);ui();clearTimeout(tm);tm=setTimeout(render,60)})};
+rng('D',v=>S.D=v);for(const k of['size','py','pq','rot','thr'])rng(k,v=>cu()[k]=v);
+$('txt').addEventListener('focus',push);$('txt').addEventListener('input',e=>{cu().t=e.target.value;clearTimeout(tm);tm=setTimeout(render,150)});
+$('font').onchange=e=>{const v=e.target.value;e.target.blur();if(v=='Police importée'&&!perso){$('ffile').click();render();return}set(()=>cu().font=v)};$('shape').onchange=e=>{const v=e.target.value;e.target.blur();set(()=>cu().shape=v)};$('inv').onchange=e=>set(()=>cu().inv=e.target.checked);
+$('base').onchange=e=>{const v=e.target.value;set(()=>S.base=v)};$('ins').onchange=e=>{const v=e.target.value;set(()=>S.ins=v=='free'?'#2a9d8f':v)};$('insc').onchange=e=>{const v=e.target.value;set(()=>S.ins=v)};$('va').onchange=e=>{const v=+e.target.value;set(()=>S.va=v)};$('comp').onchange=e=>set(()=>S.comp=e.target.checked);
+$('auto').onclick=()=>{const a=advice();set(()=>{S.Z=a.Z;if(S.mode=='mf')S.SD=a.SD})};
+const addI=o=>set(()=>{S.items.push(it({f:[S.face||0],size:Math.round(S.W*.4),rot:S.L>S.W*1.5?0:90,...o}));S.cur=S.items.length-1});
+$('aT').onclick=()=>addI({k:'txt',t:'Texte'});$('aM').onclick=()=>addI({k:'mot',shape:'etoile'});$('aI').onclick=()=>$('file').click();$('del').onclick=()=>set(()=>{S.items.splice(S.cur,1);S.cur=Math.max(0,S.cur-1)});
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const url=URL.createObjectURL(f),i=new Image();i.onload=()=>{const w=i.naturalWidth||600,h=i.naturalHeight||600,k=Math.min(1,700/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(url);addI({k:'img',img:c.toDataURL('image/png'),size:Math.round(S.W*.6)})};i.onerror=()=>{URL.revokeObjectURL(url);$('warn').textContent='Cette image ne peut pas être lue. Essayez un fichier PNG, JPG ou SVG.'};i.src=url};
+let perso=false;$('aF').onclick=()=>$('ffile').click();$('ffile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const F=new FontFace('CNCperso',await f.arrayBuffer());await F.load();document.fonts.add(F);perso=true;cache.clear();set(()=>{if(cu())cu().font='Police importée'})}catch(x){$('warn').textContent='Cette police ne peut pas être lue. Essayez un fichier TTF ou OTF.'}};
+let P=[];const store=()=>{let ok=true;try{localStorage.setItem('cnc-projets-'+mode,JSON.stringify(P))}catch(e){ok=false}list();return ok};
+function list(){$('saved').textContent='';P.forEach((p,i)=>{const li=document.createElement('li'),a=document.createElement('button'),b=document.createElement('button');a.textContent=p.n;a.onclick=()=>{const s=valid(p.s);if(s){if(ctl)ctl.moved=false;set(()=>S=s);$('pname').value=p.n}};b.textContent='×';b.setAttribute('aria-label','Supprimer '+p.n);b.onclick=()=>{P.splice(i,1);store();say('Projet supprimé.')};li.append(a,b);$('saved').append(li)})}
+$('save').onclick=()=>{const n=$('pname').value.trim()||`${S.items[0]?nameOf(S.items[0]):'Pièce'}, Ø ${fr(S.D)} mm`,o={n,s:copy(S)},i=P.findIndex(p=>p.n==n);if(i>=0)P[i]=o;else P.unshift(o);say(store()?`« ${n} » est enregistré.`:'Plus de place dans ce navigateur : copiez plutôt le code.')};
+$('copy').onclick=async()=>{const t=JSON.stringify(S);$('code').value=t;try{await navigator.clipboard.writeText(t);say('Code copié.')}catch(e){$('code').select();say('Sélectionnez le code et copiez-le.')}};
+$('load').onclick=()=>{let s=null;try{s=valid(JSON.parse($('code').value))}catch(e){}if(s){if(ctl)ctl.moved=false;set(()=>S=s);say('Projet chargé.')}else say('Ce code ne correspond pas à cette section.')};
+function start(){S=null;undo=[];stg=3;turn=100;$('trn').value=100;yc=null;try{S=valid(JSON.parse(localStorage.getItem('cnc-now-'+mode)))}catch(e){}S=S||copy(MD[mode][0][1]);P=[];try{P=JSON.parse(localStorage.getItem('cnc-projets-'+mode))||[]}catch(e){}
+ $('mods').textContent='';for(const[n,p]of MD[mode]){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{if(ctl)ctl.moved=false;yc=null;stg=3;set(()=>S=copy(p))};$('mods').append(b)}list();if(ctl)ctl.moved=false;show('3d')}
+addEventListener('hashchange',()=>{const m=/male/.test(location.hash)?'mf':'res';if(m!=mode){mode=m;start();scrollTo(0,0)}});
+if(self.THREE&&THREE.OrbitControls)init3();else $('wait').textContent='La bibliothèque 3D n’a pas pu se charger. Les vues Coupe et G-code fonctionnent.';start();
+}
+</script>
+</body>
+</html>

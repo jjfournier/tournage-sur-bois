@@ -3,24 +3,24 @@
 <head>
 <meta charset="utf-8">
 <title>Tournage sur bois</title>
-<meta name="description" content="Deux simulateurs pour le tournage sur bois : basket illusion, et insertions de bois ou de résine comme les nœuds celtiques.">
+<meta name="description" content="Simulateurs pour le tournage sur bois : basket illusion, nœuds celtiques, insertions gravées à la CNC en résine ou en bois.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;500&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{min-height:100%}
 body{margin:0;background:#22161a;color:#fbf6f2;font:17px/1.5 Barlow,system-ui,sans-serif;display:flex;flex-direction:column}
 h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;line-height:1.05;margin:0}
 header{padding:18px max(5vw,16px)}h1{font-size:clamp(28px,4vw,40px)}
 main{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-a{color:inherit;text-decoration:none;display:flex;flex-direction:column;padding:clamp(20px,3vw,44px) max(3vw,16px);min-height:320px}
-a:nth-child(1){background:#1b5558}a:nth-child(2){background:#5a2436}
+a{color:inherit;text-decoration:none;display:flex;flex-direction:column;padding:clamp(20px,3vw,44px) max(3vw,16px);min-height:max(440px,48vh)}
+a:nth-child(1){background:#1b5558}a:nth-child(2){background:#5a2436}a:nth-child(3){background:#2c3f6b}a:nth-child(4){background:#5b4a1f}
 a:focus-visible{outline:4px solid #f0a51e;outline-offset:-8px}
 .pic{flex:1;min-height:180px;position:relative}
 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:transform .25s}a:hover img{transform:scale(1.04)}
 h2{font-size:clamp(32px,4.4vw,52px)}p{margin:8px 0 18px;max-width:46ch}
 span{align-self:flex-start;background:#f0a51e;color:#1d1503;font-weight:500;border-radius:6px;padding:10px 18px}
-@media(max-width:640px){main{grid-template-columns:none}header{padding:12px 16px}a{padding:14px 16px 20px;min-height:0}.pic{min-height:190px}}
+@media(max-width:640px){main{grid-template-columns:none}header{padding:12px 16px}a{padding:14px 16px 20px;min-height:0!important}.pic{min-height:190px}}
 @media (prefers-reduced-motion:reduce){img{transition:none}}
 </style>
 </head>
@@ -29,6 +29,8 @@ span{align-self:flex-start;background:#f0a51e;color:#1d1503;font-weight:500;bord
 <main>
 <a href="basket.html"><div class="pic"><img src="images/basket.webp" alt="Boîte tournée décorée en basket illusion"></div><h2>Basket illusion</h2><p>Perles, divisions et couleurs pour imiter la vannerie, sur boîte, bol, vase, poivrier ou stylo.</p><span>Ouvrir le simulateur</span></a>
 <a href="insertions.html"><div class="pic"><img src="images/insertions.webp" alt="Pièce tournée avec un nœud celtique inséré"></div><h2>Insertions</h2><p>Planchettes de bois ou résine glissées dans des traits de scie : nœuds celtiques, chaînes et spirales.</p><span>Ouvrir le simulateur</span></a>
+<a href="cnc.html#droite"><div class="pic"><img src="images/cnc-resine.webp" alt="Pièce tournée avec un texte en résine"></div><h2>Insertion droite CNC</h2><p>Texte, motif ou image gravés à la CNC sur une pièce à 4 faces, remplis de résine, puis tournés. Avec G-code.</p><span>Ouvrir le simulateur</span></a>
+<a href="cnc.html#male-femelle"><div class="pic"><img src="images/cnc-male-femelle.webp" alt="Boîte tournée avec une étoile en bois clair insérée"></div><h2>Insertion mâle-femelle CNC</h2><p>Deux bois emboîtés, en V ou droits : le simulateur montre où tombe le vide de collage. Avec G-code.</p><span>Ouvrir le simulateur</span></a>
 </main>
 </body>
 </html>
