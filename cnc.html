@@ -156,7 +156,7 @@ const it=o=>({k:'txt',t:'BOIS',font:'Oswald',shape:'coeur',img:null,thr:50,inv:f
 const P0=(m,o)=>({v:1,mode:m,W:40,L:140,D:36,bore:0,form:'droit',base:'noyer',ins:m=='res'?'rturq':'erable',items:[it({})],cur:0,cut:m=='res'?'d':'v',Z:6,SD:5,FD:1.5,va:30,dia:m=='res'?2:3,jeu:.1,comp:true,S:18000,F:800,Fz:250,safe:5,pasZ:1,pasV:.4,...o});
 const MD={res:[
 ['Prénom en résine, fraise droite',P0('res',{items:[it({t:'CAMILLE',font:'Oswald',f:[0,2],size:14})]})],
-['Celtique gravé en V',P0('res',{base:'padouk',ins:'rnoir',cut:'v',Z:9,dia:3,items:[it({k:'mot',shape:'triquetra',f:[0,1,2,3],size:24}),it({t:'Éire',font:'Uncial Antiqua',f:[0,2],size:11,py:42})]})],
+['Celtique gravé en V',P0('res',{base:'padouk',ins:'rnoir',cut:'v',va:20,Z:7,dia:3,items:[it({k:'mot',shape:'triquetra',f:[0,1,2,3],size:24}),it({t:'Éire',font:'Uncial Antiqua',f:[0,2],size:11,py:42})]})],
 ['Stylo, frise sur 4 faces',P0('res',{W:18,L:120,D:14,bore:7,form:'stylo',base:'ebene',ins:'rorange',Z:4,dia:1,items:[it({k:'mot',shape:'losanges',f:[0,1,2,3],size:6})]})],
 ['Boîte ronde, cœurs',P0('res',{W:90,L:70,D:86,bore:74,base:'frene',ins:'rrouge',Z:7,dia:3,items:[it({k:'mot',f:[0,1,2,3],size:26,rot:90})]})]],
 mf:[
@@ -309,7 +309,7 @@ function advice(){const{tmax:t,qmax:q,b}=M;let sd=Math.ceil((t+2)*2)/2,why=`Le t
 function info(){const c=M.ck,w=[],P=M.P,V=$('verdict'),pc=c.motif?c.vu/c.motif*100:0;let k='ok',m='';
  if(!M.used.length){k='mid';m='Aucun motif gravé pour l’instant.'}
  else if(S.mode=='mf'){if(c.surf>0){k='bad';m='Vide visible en surface : le mâle n’est pas assez enfoncé pour ce diamètre.'}else if(!c.vide)m='Aucun vide : le mâle remplit toute la gravure.';else if(c.trou==c.vide)m='Vide dans le perçage : il disparaît, c’est l’idéal.';else if(c.ouvre>0||c.trou>0){k=c.mur<1.5?'bad':'mid';m=`Le perçage ouvre une partie du vide : une fente se verra à l’intérieur. Il reste ${fr(c.mur)} mm de bois au-dessus.`}else if(c.mur<1.45){k='bad';m=`Vide caché, mais il ne reste que ${fr(c.mur)} mm de bois au-dessus : trop fragile.`}else m=`Vide caché dans la paroi, sous ${fr(c.mur)} mm de bois.`}
- else{m=pc>99?'Tout le motif apparaît après le tournage.':pc>=95?`${fr(pc,0)} % du motif apparaît après le tournage.`:'';if(!m){k=pc<80?'bad':'mid';m=`Seulement ${fr(pc,0)} % du motif apparaît : gravez plus profond ou enlevez moins de bois.`}}
+ else{m=pc>99?'Tout le motif apparaît après le tournage.':pc>=95?`${fr(pc,0)} % du motif apparaît après le tournage.`:'';if(!m){k=pc<80?'bad':'mid';m=`Seulement ${fr(pc,0)} % du motif apparaît : ${S.cut=='v'&&P.Z>M.tmax+.3?'les bords s’affinent, prenez une fraise en V plus pointue ou un motif moins haut.':'gravez plus profond ou enlevez moins de bois.'}`}}
  V.textContent=m;V.className=k;$('stat').textContent=M.used.length?`Le tour enlève de ${fr(M.t0)} à ${fr(M.tmax)} mm sur le motif. ${S.mode=='mf'?`Femelle ${fr(P.Z)} mm, mâle enfoncé de ${fr(P.SD)} mm, vide de ${fr(P.Z-P.SD)} mm.`:`Gravure de ${fr(P.Z)} mm.`}`:'';
  if(S.mode=='mf'&&M.used.length&&pc<95)w.push(`${fr(pc,0)} % du motif seulement reste visible.`);if(S.mode=='mf'&&S.SD>S.Z)w.push('Le mâle ne peut pas s’enfoncer plus que la profondeur de la femelle.');if(S.mode=='mf'&&S.cut=='v'&&P.Z-P.SD<.3)w.push('Laissez au moins 0,3 mm de vide au fond, sinon le mâle touche avant de se coincer sur les flancs.');
  if(S.mode=='mf'&&S.cut=='d'&&S.jeu>0&&M.used.length)w.push(`Un joint de ${fr(S.jeu,2)} mm se voit autour du mâle : remplissez-le de colle teintée ou de résine.`);
